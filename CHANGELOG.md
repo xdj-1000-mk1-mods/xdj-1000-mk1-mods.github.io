@@ -4,7 +4,21 @@ All versions are for the XDJ-1000 MK1 on firmware 1.13. The first enabler
 (0.1.x) keeps working with every later version's `MODS.BIN` + `MODS2.BIN`; 0.2.0
 adds a second enabler that can also load the mods over LINK.
 
-## 0.2.1 (2026-12-05)
+## 0.2.2 (2026-12-05)
+
+(Replaces 0.2.1, which was withdrawn: it had SAVE TO USB and the 1.18 restore, but saved
+settings didn't reach the other decks yet.)
+
+**New: saved settings reach the other decks over LINK.** A deck that has no saved
+settings of its own (no stick of its own, or its stick has no `MODSCFG.BIN`) now takes
+the settings saved on the linked player's stick. It does that the first time you open
+UTILITY or load a track (from its own stick or over LINK), once per power-on, so changes
+you make on that deck afterwards stay. A deck with its own saved settings keeps them.
+
+- Tested on real hardware (two XDJ-1000 MK1s) and in qemu with two linked decks: no
+  stick of its own (takes the settings when UTILITY opens, with no track loaded), own
+  stick without a settings file (takes them at its first track load), own stick with
+  settings (keeps its own), and a change made afterwards survives later LINK loads.
 
 **New: SAVE TO USB in UTILITY.** A new last row in UTILITY saves your WAVEFORM COLOR
 and PHASE METER settings to the stick right away: push, turn to **SAVE**, push. The
@@ -13,7 +27,8 @@ settings were only saved at the next track load from the deck's own stick, so a
 change followed by power-off was lost.
 
 - The save writes `MODSCFG.BIN` on the stick in the deck where you press it. A deck
-  without its own stick (mods over LINK) has nothing to save to.
+  without its own stick (mods over LINK) has nothing to save to, but takes the linked
+  stick's saved settings (see above).
 - The automatic save at track loads still works as before.
 - Tested on real hardware (XDJ-1000 MK1) and in qemu: the file on the stick holds the
   saved settings, the stick's file system checks clean, and the deck stays responsive.
@@ -31,7 +46,7 @@ changed, so the deck runs plain stock 1.13 afterwards.
 - Tested on a deck (2026-12-05): enabler v2 → restore 1.18 → stock 1.13 (UTILITY shows
   1.13 again).
 
-`MODSX.BIN` sha256 `12db4202…`, `MODS2.BIN` `a98dd8b7…`, restore `e4bfce7c…`; enabler
+`MODSX.BIN` sha256 `54b5efc6…`, `MODS2.BIN` `bd83322c…`, restore `e4bfce7c…`; enabler
 (`f61d2f5c…`) and `MODS.BIN` (`52e09b74…`) unchanged.
 
 ## 0.2.0 (2026-11-11)

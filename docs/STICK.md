@@ -41,8 +41,10 @@ one, are applied when you insert it.
 - **Also saved automatically** on the next track load from the deck's own stick after you
   changed WAVEFORM COLOR or PHASE METER. If nothing changed, it's never written. After 3
   failed writes it stops trying until the next power-on.
-- **Only the deck's own stick:** a deck that runs on mods over LINK without a stick of its
-  own can't save, and starts with the defaults.
+- **Over LINK:** a deck without saved settings of its own (no stick of its own, or a stick
+  without `MODSCFG.BIN`) takes the linked player's saved settings the first time you open
+  UTILITY or load a track, once per power-on. A deck with its own saved settings keeps
+  them. Saving always goes to the deck's own stick; a deck without one can't save.
 - **Missing or damaged** means the defaults (the `--waveform` you built with, phase meter ON).
   Delete the file to reset.
 - A change made right before power-off is only kept if you pressed SAVE TO USB or loaded a

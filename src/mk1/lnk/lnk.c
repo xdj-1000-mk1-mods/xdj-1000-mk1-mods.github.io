@@ -186,6 +186,67 @@ static void fill(const u16 *path, u32 desc)
     lnk_st.status = (g | g2) ? L_OK : L_NODATA;
 }
 
+#ifdef CFG_STATE
+/* Stick settings from the LINKED stick (format: ldr.c cfg_apply). A deck that has
+ * no settings of its own this power-on (no own stick, or its stick has no valid
+ * MODSCFG.BIN: loader2's state says NOFILE / BAD / nothing) takes the linked
+ * stick's file at its first LINK load where one is found, once per power-on, so
+ * changes made on this deck afterwards stay. Saving still goes to the deck's own
+ * stick only (ext2.c cfg_save, UTILITY SAVE TO USB). */
+struct cfg_state { u32 magic, wave, pm, loads, saves, fails, status, drive; };
+#define CS ((volatile struct cfg_state *)CFG_STATE)
+#define CFG_MAGIC 0x4746434Du
+enum { C_NONE, C_LOADED, C_NOFILE, C_BAD, C_SAVED, C_WFAIL, C_LINKED };
+u32 lnk_cfg[4];                                 /* tries, applied, last result, linked drive */
+
+/* the drive letter the LINK code registered for a linked player's stick (models
+ * link_drive: 12-byte entries at DRV_TAB + (letter|0x20)*12, u16 type 5), or 0 */
+static u16 link_letter(void)
+{
+    for (u32 c = 'd'; c <= 'z'; c++)
+        if (*(volatile u16 *)(DRV_TAB + c * 12) == 5)
+            return (u16)(c - 0x20);
+    return 0;
+}
+
+static void cfg_from_link(u16 drive, u32 desc)
+{
+    if (lnk_cfg[1])
+        return;                                 /* already taken this power-on */
+    if (CS->magic == CFG_MAGIC && CS->status != C_NONE && CS->status != C_NOFILE && CS->status != C_BAD)
+        return;                                 /* this deck has its own settings */
+    static const char fn[] = "/MODSCFG.BIN";
+    u16 w[16];
+    u32 b[5] = { 0 };
+    w[0] = drive; w[1] = ':';
+    for (u32 i = 0; i < sizeof(fn); i++) w[2 + i] = (u8)fn[i];
+    lnk_cfg[0]++;
+    lnk_cfg[3] = drive;
+    u32 fp = ((open_fn)FOPEN_W)(w, "r", desc);
+    if (!fp) { lnk_cfg[2] = C_NOFILE; return; }
+    u32 n = rd(b, sizeof b, fp, desc);
+    ((close_fn)FCLOSE_C)(fp, desc);
+    if (n != sizeof b || b[0] != CFG_MAGIC || b[1] != 1u || b[2] > 2u || b[3] > 1u
+        || b[4] != (b[0] ^ b[1] ^ b[2] ^ b[3] ^ 0x5A5A5A5Au)) {
+        lnk_cfg[2] = n ? C_BAD : C_NOFILE;      /* a missing file may only read empty here */
+        return;
+    }
+    R32(CFG_WAVE) = b[2];
+    *(volatile u8 *)CFG_PM = (u8)b[3];
+    if (CS->magic != CFG_MAGIC) {               /* no own stick seen: start the state, no drive to save to */
+        for (u32 i = 0; i < sizeof(struct cfg_state) / 4u; i++)
+            ((volatile u32 *)CFG_STATE)[i] = 0;
+        CS->magic = CFG_MAGIC;
+    }
+    CS->wave = b[2];                            /* what the deck holds now: no needless own-stick write */
+    CS->pm = b[3];
+    CS->loads++;
+    CS->status = C_LINKED;
+    lnk_cfg[1] = 1;
+    lnk_cfg[2] = C_LINKED;
+}
+#endif
+
 u32 lnk_open(const u16 *path, const char *mode, u32 desc)
 {
     u32 fp = ((open_fn)FOPEN_W)(path, mode, desc);
@@ -193,11 +254,21 @@ u32 lnk_open(const u16 *path, const char *mode, u32 desc)
     int link = fp && path[0] == 'D' && path[1] == ':' && path[2] == '/';
     int again = weq(path, last);
     wcpy(last, path);
+#ifdef CFG_STATE
+    if (fp && !link) {                              /* a track from the own stick: settings may still come from the link */
+        u16 l = link_letter();
+        if (l)
+            cfg_from_link(l, desc);
+    }
+#endif
     if (!link) {                                    /* own stick (or a failed open): no LINK data */
         if (R32(LINK_FLAG)) { R32(LINK_FLAG) = 0; done[0] = 0; }
         return fp;
     }
     lnk_st.dopens++;
+#ifdef CFG_STATE
+    cfg_from_link(path[0], desc);
+#endif
     if (!again) return fp;                          /* first open of this path: may be the next-track peek */
     if (weq(path, done)) { lnk_st.same++; return fp; }
     R32(LINK_FLAG) = 0;

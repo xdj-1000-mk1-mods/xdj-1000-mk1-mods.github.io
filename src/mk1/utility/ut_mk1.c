@@ -52,6 +52,48 @@ struct cfg_state { u32 magic, wave, pm, loads, saves, fails, status, drive; };
 #define CS ((volatile struct cfg_state *)CFG_STATE)
 u32 ut_save[6];                            /* calls, stage, fp, n, result, drive */
 
+#ifdef DRV_TAB
+/* Settings from the LINKED stick when UTILITY opens (same rule as lnk.c
+ * cfg_from_link: only a deck without settings of its own, once per power-on
+ * once found): what UTILITY shows is then the stick's setting before any
+ * track is loaded. ut_link = tries, applied, last result, drive. */
+typedef u32 (*wread_fn)(void *, u32, u32, u32, u32);
+u32 ut_link[4];
+
+static void cfg_from_link_ut(void)
+{
+    if (ut_link[1] || (CS->magic == 0x4746434Du && CS->status != 0 && CS->status != 2 && CS->status != 3))
+        return;                            /* taken already, or own settings (status 6 = taken by lnk.c) */
+    u16 drv = 0;
+    for (u32 c = 'd'; c <= 'z' && !drv; c++)
+        if (*(volatile u16 *)(DRV_TAB + c * 12) == 5)
+            drv = (u16)(c - 0x20);
+    if (!drv)
+        return;
+    static const char fn[] = "/MODSCFG.BIN";
+    u16 w[16];
+    u32 b[5] = { 0 };
+    w[0] = drv; w[1] = ':';
+    for (u32 i = 0; i < sizeof(fn); i++) w[2 + i] = (u8)fn[i];
+    ut_link[0]++; ut_link[3] = drv;
+    u32 fp = ((wopen_fn)FOPEN_W)(w, "r", 0);
+    if (!fp) { ut_link[2] = 2; return; }
+    u32 n = ((wread_fn)FREAD_C)(b, 1, sizeof b, fp, 0);
+    ((wclose_fn)FCLOSE_C)(fp, 0);
+    if (n != sizeof b || b[0] != 0x4746434Du || b[1] != 1u || b[2] > 2u || b[3] > 1u
+        || b[4] != (b[0] ^ b[1] ^ b[2] ^ b[3] ^ 0x5A5A5A5Au)) { ut_link[2] = 3; return; }
+    R8(CFG_WAVE) = (u8)b[2];
+    R8(CFG_PM) = (u8)b[3];
+    if (CS->magic != 0x4746434Du) {
+        for (u32 i = 0; i < sizeof(struct cfg_state) / 4u; i++)
+            ((volatile u32 *)CFG_STATE)[i] = 0;
+        CS->magic = 0x4746434Du;
+    }
+    CS->wave = b[2]; CS->pm = b[3]; CS->loads++; CS->status = 6;
+    ut_link[1] = 1; ut_link[2] = 6;
+}
+#endif
+
 static void save_now(void)
 {
     u32 drv = CS->magic == 0x4746434Du ? CS->drive : 0;
@@ -128,6 +170,10 @@ int ut_draw(u32 *r, u32 ui)
 {
     int ret;
     ut_draws++;
+#if defined(SAVE_ROW) && defined(DRV_TAB)
+    if (kind_of(r) == K_WAVE && r[4] == 0xFFFFFFFFu)
+        cfg_from_link_ut();               /* UTILITY open, our first row drawn: before its value is shown */
+#endif
     if (r[4] != 0xFFFFFFFFu)                 /* editing: show the choice */
         return ((draw_t)CB_DRAW)(r, ui);
     r[3] = current(kind_of(r), r);

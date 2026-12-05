@@ -184,7 +184,7 @@ def plan2(mode="rgb", stems=True):
     blocks += xb
     stores += [(o[1], o[2], o[3], o[4]) for o in xs]
     import lnk_mk1 as LK                                       # colour / 3-band for LINK loads
-    lb, ls, lsyms = LK.ops(LD.OP_COPY, LD.OP_ZERO, LD.OP_STORE)
+    lb, ls, lsyms = LK.ops(LD.OP_COPY, LD.OP_ZERO, LD.OP_STORE, settings=cfg_defs())
     blocks += lb
     stores += [(o[1], o[2], o[3], o[4]) for o in ls]
     S = Steps()

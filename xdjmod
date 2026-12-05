@@ -33,8 +33,8 @@ KNOWN = {
     "XDJ1000_version_tag_loaderx_v1.17.UPD": "f61d2f5c42005b54e2d2d212928191e934b83645c948d8098ba1a72e30c7d604",
     "XDJ1000_restore_1.18.UPD": "e4bfce7c22f123c589babdff8e841fdabf728de62fa203b9eb4582a22f7b6489",
     ("MODS.BIN", "rgb", False): "52e09b740fdbd2f6191c3d071abec075f6a0f731cb304006e8ae89cec22cfc88",
-    ("MODS2.BIN", "rgb", False): "a98dd8b7ce04f41bc6de2a50f0181f0e590f6c99314a4d55158a8c483ca254d3",
-    ("MODSX.BIN", "rgb", False): "12db42028bebd34d00f3fa0dffea50ba9936c4b4d054548c0dc7a03cf6b8b5b7",
+    ("MODS2.BIN", "rgb", False): "bd83322cc41cd18d46cc3f6469baa84134bc0a932b7dfcc8ffb7874170a040c8",
+    ("MODSX.BIN", "rgb", False): "54b5efc6eb7ac90907a114a40f45b6e6bfac30b52ad92bac66d0a895b3a3e7f3",
 }
 
 

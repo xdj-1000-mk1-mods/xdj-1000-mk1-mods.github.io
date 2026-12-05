@@ -30,8 +30,11 @@ def slots():
                 SLOT4_MAX=s["SLOT6"] - s["SLOT4"], SLOT6_MAX=0x1000, SLOT7=H(X["slot7"]), SLOT7_MAX=H(X["slot7_max"]))
 
 
-def build():
+def build(settings=None):
     d = dict(FOPEN_W=POOL_STOCK, FREAD_C=H(FA["fread_c"]), FCLOSE_C=H(FA["fclose_c"]), LINK_FLAG=FLAG, **slots())
+    if settings:                                   # stick settings from the linked stick (mods_all.cfg_defs)
+        d.update({k: settings[k] for k in ("CFG_STATE", "CFG_WAVE", "CFG_PM")},
+                 DRV_TAB=H(LDRV["drive_table"]))
     src = os.path.join(HERE, "lnk")
     img, syms = shbuild.build(OUT, "lnk", [os.path.join(src, "lnkentry.S"), os.path.join(src, "lnk.c")],
                               BASE, END_MAX, d, "_lnk_head", keep=("_lnk_", "_end"),
@@ -40,9 +43,9 @@ def build():
     return img, syms
 
 
-def ops(OP_COPY, OP_ZERO, OP_STORE):
+def ops(OP_COPY, OP_ZERO, OP_STORE, settings=None):
     """loader ops: module, bss zeroed, flag zeroed, then the audio-open pool word (LAST)"""
-    img, s = build()
+    img, s = build(settings)
     n = (len(img) + 3) & ~3
     out = [(OP_COPY, BASE, img, 0)]
     if s["end"] > BASE + n:

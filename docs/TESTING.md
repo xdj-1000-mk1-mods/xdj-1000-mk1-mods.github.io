@@ -39,6 +39,8 @@ Run the tests from `src/`, with the repo's Python (`../.venv/bin/python`).
 | `mk1/loaderx_emu.py link\|local` | Enabler v2: a deck with no mod files installs from the linked deck's stick, then shows colour on a LINK track; and the own-stick install |
 | `mk1/loaderx_cases_emu.py badcrc late track mixnew mixold` | Enabler v2: damaged file over LINK; other deck joins later; track already loaded; one stick with both file sets on the new and on the first enabler |
 | `mk1/link_mount_emu.py`, `link_aopen_emu.py`, `link_probe_emu.py`, `link_watch_emu.py` | The research behind it: where a file on the linked stick can (and can't) be opened |
+| `mk1/link_cfg_emu.py utility ownload linkonly own` | Saved settings over LINK: a deck without its own settings takes the linked stick's when UTILITY opens or at its first track load; a deck with its own keeps them |
+| `mk1/save_button_emu.py` | SAVE TO USB writes the settings file from UTILITY (writable stick image, checked from the Mac) |
 | `mk1/settings_emu.py` | Writable stick: `MODSCFG.BIN` is written once after a change. Checks the bytes from the Mac, `fsck_msdos` stays clean, and the settings return after a reboot |
 | `mk1/loader_mk1.py emu ok\|refuse\|badcrc\|nofile` | loader1 against good, refused (track loaded), corrupt and missing files |
 | `mk1/stems_mk1.py emu` | stems mixer output against reference mixes |
