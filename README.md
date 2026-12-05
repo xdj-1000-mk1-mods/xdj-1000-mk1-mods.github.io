@@ -1,6 +1,6 @@
 # XDJ-1000 MK1 Mods
 
-**Version 0.2.0**: what changed is in [CHANGELOG.md](CHANGELOG.md).
+**Version 0.2.1**: what changed is in [CHANGELOG.md](CHANGELOG.md).
 
 Mods for the **Pioneer DJ XDJ-1000 (MK1), firmware 1.13**: colour and 3-band
 waveforms, a phase meter that follows the tempo master, beat-jump paging, an
@@ -27,7 +27,7 @@ This repo contains **no firmware**. You bring your own official
 | Mods over LINK | one mods stick is enough: a deck with the enabler takes the mods from its own stick or from the linked player's stick |
 | 3-BAND from rekordbox | uses the 3-band data rekordbox already writes (`ANLZ0000.2EX`); works with any normal export |
 | Phase meter | blue row = this deck, orange row = the tempo master (any player 1-6). Works for tracks loaded over LINK too. UTILITY > **PHASE METER** ON/OFF |
-| Settings on the stick | WAVEFORM COLOR and PHASE METER are remembered per stick (`MODSCFG.BIN`) |
+| Settings on the stick | WAVEFORM COLOR and PHASE METER are remembered per stick (`MODSCFG.BIN`); UTILITY > **SAVE TO USB** saves them right away |
 | BEAT JUMP paging | swipe the BEAT JUMP pad row on PERFORM to change jump sizes |
 | Stems mixer *(optional)* | mute/solo vocals / drums / bass / other on prepared STEMS-4 tracks; needs a screenshot of your own PERFORM screen at build time ([docs/MODS.md](docs/MODS.md#stems)) |
 
@@ -40,7 +40,7 @@ official `XDJ1000.UPD` on it. The page builds everything **inside your browser**
 uploads nothing, and only offers files that match the tested builds byte for byte:
 
 1. `XDJ1000.UPD`: alone in the root of an empty FAT32 stick, keeping exactly that name, install once like
-   an official update ([docs/FLASHING.md](docs/FLASHING.md)). Keep `XDJ1000_restore_1.16.UPD`, the way back
+   an official update ([docs/FLASHING.md](docs/FLASHING.md)). Keep `XDJ1000_restore_1.18.UPD`, the way back
    (rename it to `XDJ1000.UPD` on its stick).
 2. `MODSX.BIN`, `MODS.BIN`, `MODS2.BIN`: copy all three to the root of your rekordbox stick, power-cycle
    the deck and insert the stick before loading a track ([docs/STICK.md](docs/STICK.md)).

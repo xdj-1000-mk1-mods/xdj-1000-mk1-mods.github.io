@@ -4,6 +4,35 @@ All versions are for the XDJ-1000 MK1 on firmware 1.13. The first enabler
 (0.1.x) keeps working with every later version's `MODS.BIN` + `MODS2.BIN`; 0.2.0
 adds a second enabler that can also load the mods over LINK.
 
+## 0.2.1 (2026-12-05)
+
+**New: SAVE TO USB in UTILITY.** A new last row in UTILITY saves your WAVEFORM COLOR
+and PHASE METER settings to the stick right away: push, turn to **SAVE**, push. The
+next time the deck starts with that stick, it starts with those settings. Before,
+settings were only saved at the next track load from the deck's own stick, so a
+change followed by power-off was lost.
+
+- The save writes `MODSCFG.BIN` on the stick in the deck where you press it. A deck
+  without its own stick (mods over LINK) has nothing to save to.
+- The automatic save at track loads still works as before.
+- Tested on real hardware (XDJ-1000 MK1) and in qemu: the file on the stick holds the
+  saved settings, the stick's file system checks clean, and the deck stays responsive.
+- Update: rebuild on the page and replace `MODSX.BIN` and `MODS2.BIN` on the stick. No
+  reflash needed.
+
+**Changed: the stock restore is now labelled 1.18 (was 1.16).** The deck's updater
+only installs files it considers newer. Enabler v2 is labelled 1.17, so a 1.16
+restore might be refused on a deck running it. 1.18 is above both enablers. The
+file is still Pioneer's own 1.13 with only the version label and its checksum
+changed, so the deck runs plain stock 1.13 afterwards.
+
+- **If you're on enabler v2, download the new restore** (`XDJ1000_restore_1.18.UPD`)
+  and keep it instead of the 1.16 one.
+- Not yet tested on a deck: flashing the restore over an enabler.
+
+`MODSX.BIN` sha256 `12db4202…`, `MODS2.BIN` `a98dd8b7…`, restore `e4bfce7c…`; enabler
+(`f61d2f5c…`) and `MODS.BIN` (`52e09b74…`) unchanged.
+
 ## 0.2.0 (2026-11-11)
 
 **New: colour and 3-band waveforms for tracks loaded over LINK.** When a deck loads a
@@ -32,7 +61,7 @@ mods stick in one deck is enough for every linked MK1 that has the new enabler.
   with stems have no tested reference in this version.
 
 Enabler v2 sha256 `f61d2f5c…`, `MODSX.BIN` `fd14c59c…`, `MODS2.BIN` `8a4d163f…`,
-`MODS.BIN` `52e09b74…` (unchanged), restore `7c8419b4…` (unchanged).
+`MODS.BIN` `52e09b74…` (unchanged), restore `7c8419b4…` (unchanged; replaced by 1.18 in 0.2.1).
 
 ## 0.1.3 (2026-11-10)
 

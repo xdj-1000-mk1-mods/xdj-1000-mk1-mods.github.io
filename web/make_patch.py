@@ -25,9 +25,9 @@ d = dict(note="XDJ-1000 MK1 v1.13 stick-loader enabler v2 (own stick + linked st
               "(offsets from 0x08000000). Our code and pointers only; no firmware bytes.",
          upd_sha256=M["upd_sha256"], image_sha256=hashlib.sha256(a).hexdigest(),
          out_image_sha256=hashlib.sha256(b).hexdigest(), out_len=len(b), runs=runs, tail=b[len(a):].hex(),
-         block=[0x40000, 6941185], banner="1.17", restore_banner="1.16",
+         block=[0x40000, 6941185], banner="1.17", restore_banner="1.18",
          enabler_sha256=h(os.path.join(W, "mk1build", "XDJ1000_version_tag_loaderx_v1.17.UPD")),
-         restore_sha256=h(os.path.join(W, "mk1restore", "XDJ1000_restore_1.16.UPD")))
+         restore_sha256=h(os.path.join(W, "mk1restore", "XDJ1000_restore_1.18.UPD")))
 open(os.path.join(HERE, "patch.json"), "w").write(json.dumps(d, indent=0))
 print("patch.json: %d runs, %d B tail, enabler %s" % (len(runs), len(b) - len(a), d["enabler_sha256"][:16]))
 

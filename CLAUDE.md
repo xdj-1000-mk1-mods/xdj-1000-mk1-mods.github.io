@@ -28,7 +28,7 @@ user's own official `XDJ1000.UPD`. Start with README.md; the details are in docs
 | Build everything | `./xdjmod check --upd F`, then `./xdjmod firmware --upd F` and `./xdjmod stick --upd F` |
 | Put the mods on a stick | confirm the volume with the user, then `./xdjmod write --to /Volumes/X` |
 | Get the files | the GitHub Pages site (`index.html` + `web/`: enabler v2, restore, MODSX.BIN, MODS.BIN, MODS2.BIN, built in the browser) or `./xdjmod firmware` / `./xdjmod stick`; the user installs the enabler like an official update (docs/FLASHING.md). You don't. |
-| Back to stock | `out/XDJ1000_restore_1.16.UPD`, installed by the user (docs/FLASHING.md) |
+| Back to stock | `out/XDJ1000_restore_1.18.UPD`, installed by the user (docs/FLASHING.md) |
 | Debug "mods don't appear" / phase meter / 3-band | ask for `./xdjmod deck-status` output (deck on USB-B), then use docs/STICK.md#troubleshooting |
 | Stems | docs/MODS.md#stems; it needs `--stems-screenshot` (emulator, docs/TESTING.md) |
 

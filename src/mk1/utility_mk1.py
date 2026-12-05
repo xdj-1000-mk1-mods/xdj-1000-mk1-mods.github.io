@@ -33,7 +33,8 @@ H = lambda k: int(UT[k], 16)
 TAB, COUNT, NSTOCK, REC = H("ram_table"), H("count"), UT["stock_rows"], UT["rec_size"]
 POOLS = [int(p, 16) for p in UT["pools"]]
 BASE, END_MAX = int(MOD["addr"], 16), int(MOD["end_max"], 16)
-NOURS = 2
+SAVE_ROW = os.environ.get("XDJMOD_SAVE_ROW", "1") != "0"   # SAVE TO USB row (stick settings file)
+NOURS = 3 if SAVE_ROW else 2
 
 
 def build():
@@ -45,6 +46,12 @@ def build():
     d = dict(NSTOCK=NSTOCK, MODEB=int(RGB["mode_addr"], 16), PM_BASE=PM.BASE + sig_off,
              PM_SIG=psyms["pm_hook"], PM_MODE=psyms["pm_mode"],
              **{k.upper(): H(k) for k in ("cb_nop", "cb_draw", "cb_begin", "cb_sel", "cb_q0", "cb_end")})
+    if SAVE_ROW:                                               # write side as ext2.c cfg_save, read side ldr.c cfg_apply
+        FA, SS = MODEL["file_api"], MODEL["stick_settings"]
+        d.update(SAVE_ROW=1, CFG_STATE=int(SS["state"], 16), CFG_WAVE=int(RGB["mode_addr"], 16),
+                 CFG_PM=psyms["pm_mode"], FOPEN_W=int(FA["fopen_w"], 16), FWRITE_C=int(FA["fwrite_c"], 16),
+                 FCLOSE_C=int(FA["fclose_c"], 16))
+        assert int(SS["wave_word"], 16) == d["CFG_WAVE"]
     src = os.path.join(HERE, "utility")
     img, syms = shbuild.build(OUT, "ut", [os.path.join(src, "utentry.S"), os.path.join(src, "ut_mk1.c")],
                               BASE, END_MAX, d, "_ut_head", keep=("_ut_", "_end"))

@@ -36,12 +36,17 @@ one, are applied when you insert it.
 ## Settings file (MODSCFG.BIN)
 
 - **Read** on every stick insert, then applied.
-- **Written** by the deck on the next track load from its own stick, but only after you
-  changed WAVEFORM COLOR or PHASE METER in UTILITY. If nothing changed, it's
-  never written. After 3 failed writes it stops trying until the next power-on.
+- **Saved right away** with UTILITY > **SAVE TO USB** (the last row): push, turn to
+  **SAVE**, push. The row then shows "-" again.
+- **Also saved automatically** on the next track load from the deck's own stick after you
+  changed WAVEFORM COLOR or PHASE METER. If nothing changed, it's never written. After 3
+  failed writes it stops trying until the next power-on.
+- **Only the deck's own stick:** a deck that runs on mods over LINK without a stick of its
+  own can't save, and starts with the defaults.
 - **Missing or damaged** means the defaults (the `--waveform` you built with, phase meter ON).
   Delete the file to reset.
-- A change made right before power-off, with no track loaded afterwards, isn't saved.
+- A change made right before power-off is only kept if you pressed SAVE TO USB or loaded a
+  track from the deck's own stick after it.
 - Pulling the stick during that brief write can damage this one file. The deck then ignores it.
 
 ## Troubleshooting

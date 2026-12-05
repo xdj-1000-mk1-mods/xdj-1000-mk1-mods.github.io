@@ -6,4 +6,8 @@
 _ut_head:
         .long   0x4C495455
         .long   _ut_tab
+#ifdef SAVE_ROW
+        .long   3
+#else
         .long   2
+#endif

@@ -6,7 +6,7 @@ Drop your `XDJ1000.UPD` on the project's web page, which builds in your browser 
 | File | What it is |
 |---|---|
 | `XDJ1000.UPD` (`XDJ1000_version_tag_loaderx_v1.17.UPD` from `xdjmod`) | the **enabler** (v2 since 0.2.0): stock 1.13 plus the stick loader |
-| `XDJ1000_restore_1.16.UPD` | the **way back**: Pioneer's own 1.13, byte for byte, with only its version banner raised |
+| `XDJ1000_restore_1.18.UPD` | the **way back**: Pioneer's own 1.13, byte for byte, with only its version banner raised |
 
 Both refuse any input file except the official XDJ-1000 v1.13 update (SHA-256
 checked). Both compare their outputs with the hashes of the tested build: the
@@ -60,7 +60,7 @@ stick with `MODS.BIN` ([STICK.md](STICK.md)).
 
 ## Going back to stock
 
-Rename `XDJ1000_restore_1.16.UPD` to `XDJ1000.UPD` and install it the same way. This is Pioneer's 1.13 with
+Rename `XDJ1000_restore_1.18.UPD` to `XDJ1000.UPD` and install it the same way. This is Pioneer's 1.13 with
 only the version banner raised (3 bytes plus the checksum differ), because the
 updater skips files that aren't newer. Afterwards the deck runs plain stock
 1.13 and reports 1.13.
@@ -70,8 +70,11 @@ Tested on hardware so far:
 - stock 1.13 → first enabler (banner 1.15) → 1.13-MOD ✔
 - first enabler → enabler v2 (banner 1.17) ✔
 
-The 1.16 restore over the enabler is the same kind of file, but nobody has
-tried it on a deck yet. If you do, please report back.
+The restore's banner is 1.18, above both enablers (1.15 and 1.17), so it is
+accepted whether the updater compares with the running version (1.13) or with
+the last installed file's number. Until 0.2.0 it was 1.16, which is below enabler
+v2: if you're on enabler v2, use the 1.18 restore. Nobody has flashed the restore
+over an enabler yet. If you do, please report back.
 
 **Future official updates:** the deck compares an update with the version it
 runs (1.13), so an official update newer than 1.13 should install normally,

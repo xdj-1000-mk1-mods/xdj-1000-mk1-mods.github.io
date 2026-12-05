@@ -31,10 +31,10 @@ UPD_SHA = MODEL["upd_sha256"]
 # known-good outputs (built and tested by the authors from the official v1.13 file)
 KNOWN = {
     "XDJ1000_version_tag_loaderx_v1.17.UPD": "f61d2f5c42005b54e2d2d212928191e934b83645c948d8098ba1a72e30c7d604",
-    "XDJ1000_restore_1.16.UPD": "7c8419b4f673bfb0f90cbdc83a75f814ebd21ee90dfb4a61778edc1b01928e2e",
+    "XDJ1000_restore_1.18.UPD": "e4bfce7c22f123c589babdff8e841fdabf728de62fa203b9eb4582a22f7b6489",
     ("MODS.BIN", "rgb", False): "52e09b740fdbd2f6191c3d071abec075f6a0f731cb304006e8ae89cec22cfc88",
-    ("MODS2.BIN", "rgb", False): "8a4d163fe9029466d68bae7dc93a378360d792dc318ae89a34821b8fc7154e1f",
-    ("MODSX.BIN", "rgb", False): "fd14c59c2c64f1c33130c723bacb51d9ccb322d0993a82794b8dec252b3149ff",
+    ("MODS2.BIN", "rgb", False): "a98dd8b7ce04f41bc6de2a50f0181f0e590f6c99314a4d55158a8c483ca254d3",
+    ("MODSX.BIN", "rgb", False): "12db42028bebd34d00f3fa0dffea50ba9936c4b4d054548c0dc7a03cf6b8b5b7",
 }
 
 
@@ -232,7 +232,7 @@ def main():
     p.add_argument("--upd", required=True, help="official XDJ1000.UPD, v1.13")
     p.add_argument("--out", default=os.path.join(HERE, "out"), help="output folder (default ./out)")
     p.add_argument("--banner", default="1.17", help="version the enabler shows the updater (default 1.17)")
-    p.add_argument("--restore-banner", default="1.16", help="version of the stock restore (default 1.16)")
+    p.add_argument("--restore-banner", default="1.18", help="version of the stock restore (default 1.18)")
     p.set_defaults(f=cmd_firmware)
     p = sp.add_parser("stick", help="build MODSX.BIN (enabler v2) + MODS.BIN, MODS2.BIN (first enabler)")
     p.add_argument("--upd", required=True, help="official XDJ1000.UPD, v1.13")

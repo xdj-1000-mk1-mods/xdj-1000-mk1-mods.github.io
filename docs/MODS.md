@@ -8,7 +8,8 @@ The overview, centre and PERFORM waveforms in colour. UTILITY > **WAVEFORM COLOR
 - **RGB** = rekordbox's colour waveform
 - **3-BAND** = rekordbox's 3-band waveform
 
-The setting is saved on the stick ([STICK.md](STICK.md#settings-file-modscfgbin)).
+The setting is saved on the stick, right away with UTILITY > **SAVE TO USB**
+([STICK.md](STICK.md#settings-file-modscfgbin)).
 
 **Tracks loaded over LINK get colour too (0.2.0).** The MK1 never receives colour
 data from another player, so the mod fetches it: the other player's stick is
