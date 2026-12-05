@@ -69,12 +69,12 @@ Tested on hardware so far:
 - stock 1.13 → restore (built with banner 1.14) → stock 1.13 ✔
 - stock 1.13 → first enabler (banner 1.15) → 1.13-MOD ✔
 - first enabler → enabler v2 (banner 1.17) ✔
+- enabler v2 → restore (banner 1.18) → stock 1.13 ✔ (UTILITY shows 1.13 again)
 
 The restore's banner is 1.18, above both enablers (1.15 and 1.17), so it is
 accepted whether the updater compares with the running version (1.13) or with
 the last installed file's number. Until 0.2.0 it was 1.16, which is below enabler
-v2: if you're on enabler v2, use the 1.18 restore. Nobody has flashed the restore
-over an enabler yet. If you do, please report back.
+v2: if you're on enabler v2, use the 1.18 restore.
 
 **Future official updates:** the deck compares an update with the version it
 runs (1.13), so an official update newer than 1.13 should install normally,

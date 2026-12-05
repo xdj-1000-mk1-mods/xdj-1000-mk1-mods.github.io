@@ -28,7 +28,8 @@ changed, so the deck runs plain stock 1.13 afterwards.
 
 - **If you're on enabler v2, download the new restore** (`XDJ1000_restore_1.18.UPD`)
   and keep it instead of the 1.16 one.
-- Not yet tested on a deck: flashing the restore over an enabler.
+- Tested on a deck (2026-12-05): enabler v2 → restore 1.18 → stock 1.13 (UTILITY shows
+  1.13 again).
 
 `MODSX.BIN` sha256 `12db4202…`, `MODS2.BIN` `a98dd8b7…`, restore `e4bfce7c…`; enabler
 (`f61d2f5c…`) and `MODS.BIN` (`52e09b74…`) unchanged.

@@ -30,8 +30,9 @@
   Pulling the stick during that moment can damage that file, or in the worst case the
   stick's file system, as with any device that writes. Keep a copy of your rekordbox
   export.
-- **Untested on hardware:** the restore (1.18) over an enabler, decks other than the
-  XDJ-1000 MK1 on 1.13 (they're refused anyway), and a DJM or rekordbox in the link.
+- **Untested on hardware:** decks other than the XDJ-1000 MK1 on 1.13 (they're refused
+  anyway), and a DJM or rekordbox in the link. The restore over enabler v2 is tested
+  (0.2.1).
 
 ## Rules for contributors (and for Claude)
 - Never commit firmware, decoded images, built UPDs, stick files, RAM dumps or
