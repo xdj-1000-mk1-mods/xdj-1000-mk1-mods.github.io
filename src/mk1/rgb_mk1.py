@@ -140,6 +140,45 @@ static void k7_slot(void)                               /* snap7's scale, for a 
     k7 = ((u32)ROWS << 16) / peak;
 }
 
+/* 0.2.3 (bug 2b): lnk.c staged the auto-continued own track in STAGE (layout: lnk.c
+ * stage()). Check the sum, copy the four sections into the slots, tag word last. */
+#define STG_MAGIC 0x31475453u
+u32 cw_stage[2];                                         /* taken, refused */
+
+static u32 sbe32(u32 a)
+{
+    const volatile u8 *p = (const volatile u8 *)a;
+    return (u32)p[0] << 24 | (u32)p[1] << 16 | (u32)p[2] << 8 | p[3];
+}
+
+static int stage_take(void)
+{
+    const volatile u32 *sd = (const volatile u32 *)STAGE;
+    u32 end = sd[2], at5 = sd[3], at7 = sd[4], sum = 0;
+    if (sd[0] != STG_MAGIC || end > STAGE_END || at5 != STAGE + 0x3040 || at7 <= at5 || at7 >= end)
+        return 0;
+    for (u32 a = STAGE + 0x40; a < end; a += 4) sum += R32(a);
+    if (sum != sd[1])
+        return 0;
+    const u32 src[4] = { STAGE + 0x40, STAGE + 0x2040, at5, at7 }, dst[4] = { SLOT4, SLOT6, SLOT5, SLOT7 };
+    for (u32 i = 0; i < 4; i++) {
+        u32 n = sbe32(src[i] + 8);
+        if (n < 12 || src[i] + n > end || (i == 3 && n > SLOT7_MAX))
+            return 0;
+    }
+    for (u32 i = 0; i < 4; i++)
+        R32(dst[i]) = 0;
+    for (u32 i = 0; i < 4; i++) {
+        u32 n = (sbe32(src[i] + 8) + 3) & ~3u;
+        for (u32 o = 4; o < n; o += 4)
+            R32(dst[i] + o) = R32(src[i] + o);
+    }
+    for (u32 i = 0; i < 4; i++)
+        R32(dst[i]) = R32(src[i]);                       /* publish */
+    R32(STAGE) = 0;                                      /* used */
+    return 1;
+}
+
 static void guard(u32 h, u32 f, u32 fchg)
 {
     if (f) {
@@ -186,6 +225,13 @@ def link_guard(src):
     old_snap = ("    u32 h = R32(SNAP_HASH);\n    if (h != last_hash) {                             /* new track loaded */\n"
                 "        last_hash = h;\n        snap7();\n    }\n")
     new_snap = ("    u32 h = R32(SNAP_HASH), g = dg_sig(), f = R32(LINK_FLAG), tl = R32(TRACK_LEN);\n"
+                # 0.2.3 (bug 2b): flag 3 = own-stick data of the playing track, the next one is preloaded
+                # (auto-continue). At the switch the snapshot code takes over again (flag 0 -> fchg below).
+                # Flag 4 = the next one is staged: copied in here (flag 1) when its sum checks out.
+                "    if ((f == 3 || f == 4) && (h != last_hash || tl != last_tl)) {\n"
+                "        if (R32(LINK_FLAG) == 4 && stage_take()) { R32(LINK_FLAG) = 1; cw_stage[0]++; }\n"
+                "        else if (R32(LINK_FLAG) == 3 || R32(LINK_FLAG) == 4) { R32(LINK_FLAG) = 0; cw_stage[1]++; }\n"
+                "        f = R32(LINK_FLAG);\n    }\n"
                 "    if (h != last_hash || g != last_g || f != last_f || tl != last_tl) {\n"
                 "        u32 fchg = f != last_f;\n"
                 "        last_hash = h;\n        last_g = g;\n        last_f = f;\n        last_tl = tl;\n"
@@ -214,6 +260,7 @@ def cw_build_mk1(ro, rd):
     D = dict(MODE_ADDR=ro.MODE_ADDR, SLOT5=ro.SLOT5, SNAP_HASH=ro.SNAP_HASH, CTX_TAB=ro.CTX_TAB,
              IDX_OFF=ro.IDX_OFF, TAG_PWV5=rd.TAG_PWV5, TAG_PWV7=rd.TAG_PWV7, SLOT7=rd.SLOT7,
              SLOT7_MAX=rd.SLOT7_MAX, SLOT4=ro.SLOT4, SLOT6=ro.SLOT6,
+             STAGE=int(E["ext2_module"]["buf"], 16), STAGE_END=int(E["ext2_module"]["buf_end"], 16),
              PQTZ_OFF=int(bg["ctx_off"], 16), TAG_PQTZ=int(bg["tag"], 16),
              DG_VALID=int(g["valid"], 16), DG_COUNT=int(g["count"], 16), DG_ENTRIES=int(g["entries"], 16),
              LINK_FLAG=int(E["lnk_module"]["flag"], 16), TRACK_LEN=int(E["track_len_word"]["addr"], 16))

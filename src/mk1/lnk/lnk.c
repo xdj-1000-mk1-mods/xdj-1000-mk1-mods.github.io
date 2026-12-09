@@ -15,13 +15,16 @@
  *   3. LINK_FLAG = 1: the snapshot code leaves the slots alone and the
  *      centre painter uses them once their length fits the loaded track
  *      (rgb_mk1.py LINK_GUARD / COPY5 patch).
- * Any other open (own stick, another track) clears LINK_FLAG first.
+ * Since 0.2.3 (bug 2b) the same is done for a track on the deck's own stick
+ * (any X:/ path, pdb on that drive): the shared ANLZ context the snapshot code
+ * copies from also serves the LINK server and the browse cursor. Only when the
+ * own pdb has no row for it does LINK_FLAG go back to 0 (snapshot code).
  * Every address comes from mk1/models/<model>.json (-D..., lnk_mk1.py). */
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
-#if !defined(FOPEN_W) || !defined(FREAD_C) || !defined(FCLOSE_C) || !defined(LINK_FLAG) || !defined(SLOT4) \
+#if !defined(FOPEN_W) || !defined(FREAD_C) || !defined(FCLOSE_C) || !defined(LINK_FLAG) || !defined(TRACK_LEN) || !defined(STAGE) || !defined(STAGE_END) || !defined(SLOT4) \
     || !defined(SLOT5) || !defined(SLOT6) || !defined(SLOT7) || !defined(SLOT4_MAX) || !defined(SLOT5_MAX) \
     || !defined(SLOT6_MAX) || !defined(SLOT7_MAX)
 #error address defines missing (mk1/lnk_mk1.py)
@@ -98,11 +101,12 @@ static u32 dstr(const u8 *s, const u8 *end, u16 *out, u32 max)
 }
 
 /* the analyze path of the track whose file path is t (tn chars); 0 = not found */
-static u32 pdb_lookup(const u16 *t, u32 tn, u32 desc, u16 *out, u32 max)
+static u32 pdb_lookup(u16 drive, const u16 *t, u32 tn, u32 desc, u16 *out, u32 max)
 {
-    static const u16 pdb[] = { 'D', ':', '/', 'P', 'I', 'O', 'N', 'E', 'E', 'R', '/', 'r', 'e', 'k', 'o', 'r', 'd',
+    static u16 pdb[] = { 'D', ':', '/', 'P', 'I', 'O', 'N', 'E', 'E', 'R', '/', 'r', 'e', 'k', 'o', 'r', 'd',
                                'b', 'o', 'x', '/', 'e', 'x', 'p', 'o', 'r', 't', '.', 'p', 'd', 'b', 0 };
     static u16 tmp[PATHMAX];
+    pdb[0] = drive;                                 /* the stick the track is on */
     u32 fp = ((open_fn)FOPEN_W)(pdb, "r", desc), found = 0;
     if (!fp) { lnk_st.status = L_NOPDB; return 0; }
     for (u32 pg = 0; pg < MAXPAGES && !found; pg++) {
@@ -166,17 +170,24 @@ out:
     return got;
 }
 
-static void fill(const u16 *path, u32 desc)
+/* own = 1: a track on this deck's own stick. Its slots are only taken over (flag 2,
+ * cleared) once the pdb row is found; returns 0 when it is not, the snapshot code
+ * then stays in charge. */
+static u32 fill(const u16 *path, u32 desc, int own)
 {
     static u16 w[PATHMAX];
     u16 *ap = w + 2;
-    u32 n = pdb_lookup(path + 2, wlen(path + 2), desc, ap, PATHMAX - 8);
+    u32 n = pdb_lookup(path[0], path + 2, wlen(path + 2), desc, ap, PATHMAX - 8);
     lnk_st.got4 = lnk_st.got5 = lnk_st.got6 = lnk_st.got7 = 0;
-    if (!n) return;
+    if (!n) return 0;
+    if (own) {
+        R32(LINK_FLAG) = 2;
+        R32(SLOT4) = 0; R32(SLOT5) = 0; R32(SLOT6) = 0; R32(SLOT7) = 0;
+    }
     ap[n] = 0;
     for (u32 i = 0; i < 63; i++) lnk_st.anlz[i] = i < n ? ap[i] : 0;
-    if (n < 5 || ap[n - 4] != '.') { lnk_st.status = L_NOANLZ; return; }
-    w[0] = 'D'; w[1] = ':';
+    if (n < 5 || ap[n - 4] != '.') { lnk_st.status = L_NOANLZ; return 1; }
+    w[0] = path[0]; w[1] = ':';
     ap[n - 3] = 'E'; ap[n - 2] = 'X'; ap[n - 1] = 'T';
     u32 g = fetch(w, desc, TAG('P', 'W', 'V', '4'), SLOT4, SLOT4_MAX, TAG('P', 'W', 'V', '5'), SLOT5, SLOT5_MAX);
     lnk_st.got4 = g & 1; lnk_st.got5 = g >> 1;
@@ -184,6 +195,44 @@ static void fill(const u16 *path, u32 desc)
     u32 g2 = fetch(w, desc, TAG('P', 'W', 'V', '6'), SLOT6, SLOT6_MAX, TAG('P', 'W', 'V', '7'), SLOT7, SLOT7_MAX);
     lnk_st.got6 = g2 & 1; lnk_st.got7 = g2 >> 1;
     lnk_st.status = (g | g2) ? L_OK : L_NODATA;
+    return 1;
+}
+
+/* Staging (0.2.3, bug 2b): the auto-continue preload comes ~30 s before the end, while
+ * the slots still serve the playing track. The next track's four sections go to ext2's
+ * .2EX buffer (STAGE: only our snapshot path reads it, and ext2 leaves it alone while
+ * LINK_FLAG is 4); at the switch the centre code (rgb_mk1.py stage_take) checks the sum
+ * and copies them into the slots. Layout: header {magic, sum, end, at5, at7}, PWV4 at
+ * +0x40, PWV6 at +0x2040, PWV5 at +0x3040, PWV7 after PWV5. Tracks that don't fit
+ * (~11 min) or lack a section are not staged (flag 3: snapshot at the switch). */
+#define STG_MAGIC 0x31475453u                       /* "STG1" */
+#define STG4 (STAGE + 0x40)
+#define STG6 (STAGE + 0x2040)
+#define STG5 (STAGE + 0x3040)
+
+static u32 stage(const u16 *path, u32 desc)
+{
+    static u16 w[PATHMAX];
+    volatile u32 *sd = (volatile u32 *)STAGE;
+    u16 *ap = w + 2;
+    sd[0] = 0;
+    u32 n = pdb_lookup(path[0], path + 2, wlen(path + 2), desc, ap, PATHMAX - 8);
+    if (n < 5 || ap[n - 4] != '.') return 0;
+    ap[n] = 0;
+    w[0] = path[0]; w[1] = ':';
+    u32 m5 = STAGE_END - STG5 < SLOT5_MAX ? STAGE_END - STG5 : SLOT5_MAX;
+    ap[n - 3] = 'E'; ap[n - 2] = 'X'; ap[n - 1] = 'T';
+    if (fetch(w, desc, TAG('P', 'W', 'V', '4'), STG4, SLOT4_MAX, TAG('P', 'W', 'V', '5'), STG5, m5) != 3) return 0;
+    u32 at7 = (STG5 + be32((const u8 *)STG5 + 8) + 15) & ~15u;
+    if (at7 + 0x100 >= STAGE_END) return 0;
+    u32 m7 = STAGE_END - at7 < SLOT7_MAX ? STAGE_END - at7 : SLOT7_MAX;
+    ap[n - 3] = '2'; ap[n - 2] = 'E'; ap[n - 1] = 'X';
+    if (fetch(w, desc, TAG('P', 'W', 'V', '6'), STG6, SLOT6_MAX, TAG('P', 'W', 'V', '7'), at7, m7) != 3) return 0;
+    u32 end = (at7 + be32((const u8 *)at7 + 8) + 3) & ~3u, sum = 0;
+    for (u32 a = STG4; a < end; a += 4) sum += R32(a);
+    sd[1] = sum; sd[2] = end; sd[3] = STG5; sd[4] = at7;
+    sd[0] = STG_MAGIC;                              /* publish */
+    return 1;
 }
 
 #ifdef CFG_STATE
@@ -247,13 +296,46 @@ static void cfg_from_link(u16 drive, u32 desc)
 }
 #endif
 
+/* LINK_FLAG: 0 = own-stick track (the snapshot code owns the slots), 1 = LINK track,
+ * slots hold its data (or nothing: stock blue), 2 = LINK track, its data being
+ * fetched, 3 = own track whose successor is preloaded but not staged (cw.c hands
+ * back to the snapshot at the switch), 4 = successor staged in STAGE (cw.c copies it
+ * in at the switch). Never 0 between two LINK tracks: with 0 the snapshot code would copy the
+ * stale own-stick data into the slots in the middle of the fetch (bug report
+ * 2026-12: overview right, centre wrong). */
+static u32 busy, pfp, last_fp;
+u32 lnk_busy_hits;
+u32 lnk_own[4];                                 /* own-stick fetches tried, pdb row found, preloads staged, not staged */
+
+#ifdef LNK_LOG
+struct { u32 seq, ret, fp, flag; u16 tail[24]; } lnk_log[16];
+#endif
+
 u32 lnk_open(const u16 *path, const char *mode, u32 desc)
 {
     u32 fp = ((open_fn)FOPEN_W)(path, mode, desc);
     lnk_st.opens++;
-    int link = fp && path[0] == 'D' && path[1] == ':' && path[2] == '/';
+#ifdef LNK_LOG
+    {
+        u32 k = lnk_st.opens & 15, n = wlen(path), o = n > 23 ? n - 23 : 0;
+        lnk_log[k].seq = lnk_st.opens;
+        lnk_log[k].ret = (R32(PLAY_POS) << 16) | (R32(TRACK_LEN) & 0xffff);   /* position | track length, 1/150 s */
+        lnk_log[k].fp = fp;
+        lnk_log[k].flag = R32(LINK_FLAG) | (busy << 8) | ((u32)path[0] << 16);
+        for (u32 i = 0; i < 24; i++) lnk_log[k].tail[i] = i + o < n ? path[i + o] : 0;
+    }
+#endif
+    if (busy) {                                     /* another task is inside: leave it all to that one */
+        lnk_busy_hits++;
+        return fp;
+    }
+    busy = 1;
+    int drv = fp && path[0] >= 'A' && path[0] <= 'Z' && path[1] == ':' && path[2] == '/';
+    int link = drv && path[0] == 'D';
     int again = weq(path, last);
     wcpy(last, path);
+    if (again) pfp = last_fp;                        /* a load opens the track twice: the first is the player's handle */
+    last_fp = fp;
 #ifdef CFG_STATE
     if (fp && !link) {                              /* a track from the own stick: settings may still come from the link */
         u16 l = link_letter();
@@ -261,22 +343,60 @@ u32 lnk_open(const u16 *path, const char *mode, u32 desc)
             cfg_from_link(l, desc);
     }
 #endif
-    if (!link) {                                    /* own stick (or a failed open): no LINK data */
-        if (R32(LINK_FLAG)) { R32(LINK_FLAG) = 0; done[0] = 0; }
+    if (!link) {
+        /* An own-stick track (bug 2b, 2026-12-09): the shared ANLZ context the
+         * snapshot code copies from is also used by the LINK server and the browse
+         * cursor, so it may hold another track's data. Fetch from the stick like a
+         * LINK track; only when the pdb has no row does the snapshot take over. */
+        u32 f = R32(LINK_FLAG);
+        if (drv && !again && fp == pfp && R32(TRACK_LEN) && f != 2 && !weq(path, done)
+            && (f == 0 || (done[0] && done[0] != 'D'))) {
+            /* the player's handle opens another own track once: the auto-continue preload,
+             * about 30 s before the end. The playing track keeps its data; at the switch
+             * the centre code (rgb_mk1.py, flag 3) hands the slots back to the snapshot.
+             * A manual load's first open looks the same, but the deck is unloaded then
+             * (TRACK_LEN 0, emulator 2026-12-09). Flag 4 first: ext2 keeps out of the
+             * buffer while it is filled (a parse already inside: the sum catches it). */
+            R32(LINK_FLAG) = 4;
+            if (stage(path, desc)) {
+                wcpy(done, path);                   /* the slots get it at the switch */
+                lnk_own[2]++;
+            } else {
+                R32(LINK_FLAG) = 3;                 /* not staged: snapshot at the switch */
+                done[0] = 0;
+                lnk_own[3]++;
+            }
+        } else if (drv && again && (!weq(path, done) || !f)) {
+            lnk_own[0]++;
+            lnk_st.status = L_NONE;
+            if (fill(path, desc, 1)) {
+                lnk_own[1]++;
+                wcpy(done, path);
+                R32(LINK_FLAG) = 1;
+            } else if (R32(LINK_FLAG)) {
+                R32(LINK_FLAG) = 0;
+                done[0] = 0;
+            }
+        }
+        busy = 0;
         return fp;
     }
     lnk_st.dopens++;
 #ifdef CFG_STATE
     cfg_from_link(path[0], desc);
 #endif
-    if (!again) return fp;                          /* first open of this path: may be the next-track peek */
-    if (weq(path, done)) { lnk_st.same++; return fp; }
-    R32(LINK_FLAG) = 0;
+    if (!again || weq(path, done)) {                /* first open (maybe the next-track peek) / same track */
+        if (again) lnk_st.same++;
+        busy = 0;
+        return fp;
+    }
+    R32(LINK_FLAG) = 2;                             /* LINK, fetching: snapshot code stays out */
     R32(SLOT4) = 0; R32(SLOT5) = 0; R32(SLOT6) = 0; R32(SLOT7) = 0;
     lnk_st.fetches++;
     lnk_st.status = L_NONE;
-    fill(path, desc);
+    fill(path, desc, 0);
     wcpy(done, path);
-    if (lnk_st.status == L_OK) R32(LINK_FLAG) = 1;
+    R32(LINK_FLAG) = 1;                             /* data or, on failure, empty slots (stock blue) */
+    busy = 0;
     return fp;
 }

@@ -27,7 +27,7 @@ typedef u32 (*open_fn)(const u16 *, const char *, u32);
 typedef u32 (*read_fn)(void *, u32, u32, u32, u32);
 typedef void (*close_fn)(u32, u32);
 
-enum { E_NONE, E_HAVE, E_NOPATH, E_NOFILE, E_BADFILE, E_NOSECT, E_ADDED, E_FULL };
+enum { E_NONE, E_HAVE, E_NOPATH, E_NOFILE, E_BADFILE, E_NOSECT, E_ADDED, E_FULL, E_STAGED };
 
 struct ext2_state {
     u32 magic, calls, status, added, flen, last_ctx, drive, plen;
@@ -105,6 +105,10 @@ static int add_body(u32 ctx, u32 sp)
     ext2_st.calls++;
     if (!ctx)
         return set(E_NONE);
+#ifdef LINK_FLAG
+    if (R32(LINK_FLAG) == 4)                      /* lnk.c holds the preloaded own track in BUF (0.2.3) */
+        return set(E_STAGED);
+#endif
     ix = ctx + IDX_OFF;
     n = R32(ix);
     if (n == 0 || n > IDX_CAP)

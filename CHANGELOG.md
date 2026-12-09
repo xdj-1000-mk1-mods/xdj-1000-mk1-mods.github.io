@@ -4,6 +4,31 @@ All versions are for the XDJ-1000 MK1 on firmware 1.13. The first enabler
 (0.1.x) keeps working with every later version's `MODS.BIN` + `MODS2.BIN`; 0.2.0
 adds a second enabler that can also load the mods over LINK.
 
+## 0.2.3 (2026-12-09)
+
+**Fixed: a deck showing another track's waveform after a long session.** On a deck
+playing from its own stick while another player loaded tracks from that same stick over
+LINK, the colour waveforms could get stuck on an earlier track: the small and the large
+waveform showed the wrong song, and 3-BAND went blue. It didn't recover until a restart.
+The cause: the deck took its colour data from a buffer the firmware also uses to answer
+the other player's LINK requests, so it could pick up the other player's track.
+
+- A deck now reads the colour data of every track it loads from its own stick straight
+  from the stick (the way it already did for LINK tracks), so other players can't mix in.
+- With PLAY MODE set to continue, the next track's colour data is read when the deck
+  prepares that track (about 30 s before the end) and switched in when it starts.
+  Tracks longer than about 11 minutes fall back to the old way at that switch; a manual
+  load always reads them directly.
+- Also: the first track loaded after power-on could miss its 3-BAND centre waveform.
+- Also: on linked decks the large waveform could briefly show the previous track's data
+  while a new LINK track loaded.
+- Tested on real hardware (linked decks, the setup of the original report) and in qemu:
+  two linked decks, one auto-continuing three tracks in a row while the other loaded 12 tracks from its stick;
+  a 400-track library; repeated LINK loads.
+
+`MODSX.BIN` sha256 `60246212…`, `MODS2.BIN` `89a1e0a6…`; `MODS.BIN`, the enabler and the
+restore are unchanged.
+
 ## 0.2.2 (2026-12-05)
 
 (Replaces 0.2.1, which was withdrawn: it had SAVE TO USB and the 1.18 restore, but saved

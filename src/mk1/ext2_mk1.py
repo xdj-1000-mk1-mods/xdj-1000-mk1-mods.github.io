@@ -28,7 +28,8 @@ def build(settings=None):
     d = dict(PARSE_STOCK=POOL_STOCK, IDX_OFF=H(M["anlz_ctx_table"]["extra_index_off"]),
              EXT_PATH_OFF=H(M["anlz_ctx_paths"]["ext_path_off"]), DAT_PATH_OFF=H(M["anlz_ctx_paths"]["dat_path_off"]), IDX_CAP=M["anlz_ctx_paths"]["index_capacity"],
              FOPEN_W=H(FA["fopen_w"]), FREAD_C=H(FA["fread_c"]), FCLOSE_C=H(FA["fclose_c"]),
-             BUF=H(X["buf"]), BUF_END=H(X["buf_end"]), DRIVE_WORD=H(X["drive_word"]), SCAN_LEN=0x800)
+             BUF=H(X["buf"]), BUF_END=H(X["buf_end"]), DRIVE_WORD=H(X["drive_word"]), SCAN_LEN=0x800,
+             LINK_FLAG=H(M["lnk_module"]["flag"]))
     if settings:                                   # stick settings write side (mods_all.cfg_defs)
         d.update(settings, FWRITE_C=H(FA["fwrite_c"]))
     src = os.path.join(HERE, "ext2")
