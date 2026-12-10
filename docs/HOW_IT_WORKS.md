@@ -81,7 +81,9 @@ Every address, with its evidence, is in `src/mk1/models/xdj1000_113.json`.
 
 ## 6. Settings file
 `MODSCFG.BIN` is 20 bytes, little-endian:
-`'MCFG', 1, wave (0-2), pm (0-1), magic^1^wave^pm^0x5A5A5A5A`.
+`'MCFG', 1, wave (0-2), pm (0-1), magic^1^wave^pm^0x5A5A5A5A`,
+optionally followed by one more word `'RNG' << 8 | range` (0 = ±6, 1 = ±10, 2 = ±16 %,
+3 = WIDE; 24 bytes in all). Readers older than 0.3.1 read the first 20 bytes and ignore it.
 - **Read** by loader2 on every mount.
 - **Written** by the 3-band module right after the firmware parses a track's `.EXT`
   (a moment when the deck is reading that stick anyway). It uses `fopen(w)`, `fwrite`

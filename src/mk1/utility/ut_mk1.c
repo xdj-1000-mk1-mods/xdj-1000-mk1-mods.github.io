@@ -72,7 +72,7 @@ static void cfg_from_link_ut(void)
         return;
     static const char fn[] = "/MODSCFG.BIN";
     u16 w[16];
-    u32 b[5] = { 0 };
+    u32 b[6] = { 0 };                      /* 20 B, or 24 B with the tempo range (ldr.c) */
     w[0] = drv; w[1] = ':';
     for (u32 i = 0; i < sizeof(fn); i++) w[2 + i] = (u8)fn[i];
     ut_link[0]++; ut_link[3] = drv;
@@ -80,7 +80,7 @@ static void cfg_from_link_ut(void)
     if (!fp) { ut_link[2] = 2; return; }
     u32 n = ((wread_fn)FREAD_C)(b, 1, sizeof b, fp, 0);
     ((wclose_fn)FCLOSE_C)(fp, 0);
-    if (n != sizeof b || b[0] != 0x4746434Du || b[1] != 1u || b[2] > 2u || b[3] > 1u
+    if ((n != 20u && n != 24u) || b[0] != 0x4746434Du || b[1] != 1u || b[2] > 2u || b[3] > 1u
         || b[4] != (b[0] ^ b[1] ^ b[2] ^ b[3] ^ 0x5A5A5A5Au)) { ut_link[2] = 3; return; }
     R8(CFG_WAVE) = (u8)b[2];
     R8(CFG_PM) = (u8)b[3];
@@ -89,7 +89,15 @@ static void cfg_from_link_ut(void)
             ((volatile u32 *)CFG_STATE)[i] = 0;
         CS->magic = 0x4746434Du;
     }
+#ifdef TEMPO_RANGE
+    if (n == 24u && (b[5] & 0xFFFFFF00u) == 0x474E5200u && (b[5] & 0xFFu) <= 3u)
+        R32(TEMPO_RANGE) = b[5] & 0xFFu;
+#endif
     CS->wave = b[2]; CS->pm = b[3]; CS->loads++; CS->status = 6;
+#ifdef TEMPO_RANGE
+    if (R32(TEMPO_RANGE) <= 3u)
+        CS->pm |= (R32(TEMPO_RANGE) + 1u) << 8;
+#endif
     ut_link[1] = 1; ut_link[2] = 6;
 }
 #endif
@@ -104,19 +112,24 @@ static void save_now(void)
     u16 w[16];
     w[0] = (u16)drv; w[1] = ':';
     for (u32 i = 0; i < sizeof(fn); i++) w[2 + i] = (u8)fn[i];
-    u32 wave = R8(CFG_WAVE), pm = R8(CFG_PM);
-    u32 b[5] = { 0x4746434Du, 1u, wave, pm, 0 };
+    u32 wave = R8(CFG_WAVE), pm = R8(CFG_PM), rg = 0;
+#ifdef TEMPO_RANGE
+    if (R32(TEMPO_RANGE) <= 3u)
+        rg = R32(TEMPO_RANGE) + 1u;
+#endif
+    u32 b[6] = { 0x4746434Du, 1u, wave, pm, 0, 0x474E5200u | (rg - 1u) };
     b[4] = b[0] ^ b[1] ^ b[2] ^ b[3] ^ 0x5A5A5A5Au;
+    u32 len = rg ? 24u : 20u;
     ut_save[1] = 1;
     u32 fp = ((wopen_fn)FOPEN_W)(w, "w", 0);
     ut_save[1] = 2; ut_save[2] = fp;
     if (!fp) { ut_save[4] = 3; return; }
-    u32 n = ((wwrite_fn)FWRITE_C)(b, 1, sizeof b, fp, 0);
+    u32 n = ((wwrite_fn)FWRITE_C)(b, 1, len, fp, 0);
     ut_save[1] = 3; ut_save[3] = n;
     ((wclose_fn)FCLOSE_C)(fp, 0);
     ut_save[1] = 4;
-    if (n != sizeof b) { ut_save[4] = 4; return; }
-    CS->wave = wave; CS->pm = pm; CS->saves++;           /* the track-load save sees nothing new */
+    if (n != len) { ut_save[4] = 4; return; }
+    CS->wave = wave; CS->pm = pm | rg << 8; CS->saves++;           /* the track-load save sees nothing new */
     ut_save[4] = 1;
 }
 #endif

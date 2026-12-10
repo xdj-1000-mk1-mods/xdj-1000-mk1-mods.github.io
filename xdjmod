@@ -32,9 +32,9 @@ UPD_SHA = MODEL["upd_sha256"]
 KNOWN = {
     "XDJ1000_version_tag_loaderx_v1.17.UPD": "f61d2f5c42005b54e2d2d212928191e934b83645c948d8098ba1a72e30c7d604",
     "XDJ1000_restore_1.18.UPD": "e4bfce7c22f123c589babdff8e841fdabf728de62fa203b9eb4582a22f7b6489",
-    ("MODS.BIN", "rgb", False): "52e09b740fdbd2f6191c3d071abec075f6a0f731cb304006e8ae89cec22cfc88",
-    ("MODS2.BIN", "rgb", False): "89a1e0a607cb4b7ac72ec43404e33357669f0589a83ba42a682dd674684b1b98",
-    ("MODSX.BIN", "rgb", False): "60246212e56090a74e9b729b5edda16c30658d1563d595ace7dad1ff55ca9bec",
+    ("MODS.BIN", "rgb", False): "effc015d694bbe715f0490015385d8c98a6f5330f4b8b368a6efe4f695d87b4d",
+    ("MODS2.BIN", "rgb", False): "450cc695b264e36e25aa274b79fb6698c91e43865b0c83f1bc5891ea43393dbc",
+    ("MODSX.BIN", "rgb", False): "e7cfb6900905f3e1f979f8b3a90a4aedf6984c6935cbea977d96b63557786230",
 }
 
 

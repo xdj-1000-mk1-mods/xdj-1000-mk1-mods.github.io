@@ -45,7 +45,8 @@ def cfg_defs(name=False):
     """stick settings (models stick_settings): state, the two live setting words"""
     c = M["stick_settings"]
     B = json.load(open(os.path.join(LD.SNAP, "bundle.json")))
-    d = dict(CFG_STATE=H(c["state"]), CFG_WAVE=H(c["wave_word"]), CFG_PM=H(B["phasemeter"]["pm_mode"]))
+    d = dict(CFG_STATE=H(c["state"]), CFG_WAVE=H(c["wave_word"]), CFG_PM=H(B["phasemeter"]["pm_mode"]),
+             TEMPO_RANGE=H(M["tempo_range_word"]["addr"]))       # 0.2.4: saved too (24-byte file)
     assert H(B["rgb"]["mode"][0]) == d["CFG_WAVE"]
     if name:
         d["CFG_NAME"] = '"%s"' % c["file"]
@@ -197,6 +198,10 @@ def plan2(mode="rgb", stems=True):
         uimg, us = SU.build()
         pm_base = PM.BASE
         S.add(SU.install_steps(us, pm_base, bs["bj_entry"]), {SU.FLUSH: pm_base, SU.TOUCH: bs["bj_entry"]})
+    import bpm_mk1 as BP                                       # BPM with two decimals: last on the flush chain
+    _, bps = BP.build()
+    head = us["stemsui_flush"] if us else PM.BASE
+    S.add(BP.install_steps(bps, head), {BP.FLUSH: head})
     blocks += S.blocks
     stores += [(a, st, nw, 0) for a, st, nw in S.stores]
     # one STORE per word: first stock -> last value (chains are preset in the module blocks)
@@ -210,7 +215,7 @@ def plan2(mode="rgb", stems=True):
             order.append(a)
     st_ops = [(LD.OP_STORE, a, final[a][0], final[a][1], final[a][2]) for a in order]
     ops = check + blocks + st_ops
-    info = dict(bj=bs, stems=ss, stemsui=us, ext2=xsyms, lnk=lsyms)
+    info = dict(bj=bs, stems=ss, stemsui=us, bpm=bps, ext2=xsyms, lnk=lsyms)
     return ops, info
 
 
@@ -335,6 +340,11 @@ def emu(kernel=None, junk=True, link=False):
             % (tl, x[2], x[3], x[4]), tl != 0 and x[2] == 6 and x[3] == 2)
         time.sleep(3)
         chk("deck running", "running" in E.cmd(model, "info status"))
+        bp = info["bpm"]
+        bd = u32(bp["bpm_draws"])
+        tx = struct.unpack("<H", E.peek(model, int(M["bpm_display"]["track_x100"], 16), 2))[0]
+        chk("BPM cell with 2 decimals (draws %d, last %d, track %d)" % (bd, u32(bp["bpm_last"]), tx),
+            bd > 0 and u32(bp["bpm_last"]) == tx)
         if link:
             pmb = os.path.join(ROOT, "work", "pm", "build")
             assert open(os.path.join(pmb, "pm.bin"), "rb").read() == open(

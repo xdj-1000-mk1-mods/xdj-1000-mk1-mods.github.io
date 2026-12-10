@@ -217,8 +217,9 @@ static int add_body(u32 ctx, u32 sp)
 /* Stick settings, write side (read side: loader2, ldr.c cfg_apply). Runs in
  * the track-load task right after the .EXT parse, i.e. while the deck is
  * reading this stick anyway; writes <drive>:/MODSCFG.BIN only when the live
- * WAVEFORM COLOR / PHASE METER values differ from what the stick holds,
- * and gives up after 3 failed writes this power-on. */
+ * WAVEFORM COLOR / PHASE METER values (since 0.2.4 also TEMPO RANGE: a 24-byte
+ * file, format in ldr.c) differ from what the stick holds, and gives up after 3
+ * failed writes this power-on. CS->pm: bits 0-7 phase meter, 8-15 range + 1. */
 typedef u32 (*write_fn)(const void *, u32, u32, u32, u32);
 struct cfg_state { u32 magic, wave, pm, loads, saves, fails, status, drive; };
 #define CS ((volatile struct cfg_state *)CFG_STATE)
@@ -227,8 +228,12 @@ static void cfg_save(void)
 {
     if (CS->magic != 0x4746434Du || CS->fails >= 3)
         return;                                   /* loader2 has not seen this stick */
-    u32 wave = R32(CFG_WAVE), pm = *(volatile u8 *)CFG_PM;
-    if (wave > 2u || pm > 1u || (wave == CS->wave && pm == CS->pm))
+    u32 wave = R32(CFG_WAVE), pm = *(volatile u8 *)CFG_PM, rg = 0;
+#ifdef TEMPO_RANGE
+    if (R32(TEMPO_RANGE) <= 3u)
+        rg = R32(TEMPO_RANGE) + 1u;                /* 0 = not known: not saved */
+#endif
+    if (wave > 2u || pm > 1u || (wave == CS->wave && pm == (CS->pm & 0xFFu) && (!rg || rg == CS->pm >> 8)))
         return;
     static const char fn[] = "/MODSCFG.BIN";
     u16 w[16];
@@ -239,23 +244,24 @@ static void cfg_save(void)
     w[1] = ':';
     for (u32 i = 0; i < sizeof(fn); i++)
         w[2 + i] = (u8)fn[i];                     /* with the NUL */
-    u32 b[5] = { 0x4746434Du, 1u, wave, pm, 0 };
+    u32 b[6] = { 0x4746434Du, 1u, wave, pm, 0, 0x474E5200u | (rg - 1u) };
     b[4] = b[0] ^ b[1] ^ b[2] ^ b[3] ^ 0x5A5A5A5Au;
+    u32 len = rg ? 24u : 20u;
     u32 fp = ((open_fn)FOPEN_W)(w, "w", 0);
     if (!fp) {
         CS->fails++;
         CS->status = 5;                           /* C_WFAIL */
         return;
     }
-    u32 n = ((write_fn)FWRITE_C)(b, 1, sizeof b, fp, 0);
+    u32 n = ((write_fn)FWRITE_C)(b, 1, len, fp, 0);
     ((close_fn)FCLOSE_C)(fp, 0);
-    if (n != sizeof b) {
+    if (n != len) {
         CS->fails++;
         CS->status = 5;
         return;
     }
     CS->wave = wave;
-    CS->pm = pm;
+    CS->pm = pm | (rg ? rg : CS->pm >> 8) << 8;
     CS->saves++;
     CS->status = 4;                               /* C_SAVED */
 }

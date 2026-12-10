@@ -4,9 +4,11 @@
 Writable stick image (snapshot=off on a copy: the deck's writes land in the
 file). Boot 1: flashed loader image + MODS.BIN/MODS2.BIN; no settings file ->
 status NOFILE; set WAVEFORM COLOR = 3-BAND, PHASE METER = OFF through the
-UTILITY rows' words; load a track -> the file is written once. Then on the
+UTILITY rows' words, TEMPO RANGE = WIDE (models tempo_range_word); load a track ->
+the file (24 B, with the range) is written once. Then on the
 host: the file's bytes, and fsck_msdos -n on the image. Boot 2 (same image):
-the settings come back on insert (status LOADED, both words restored).
+the settings come back on insert (status LOADED, all three restored), and the
+range is still WIDE after a track load.
 
     settings_emu.py
 """
@@ -81,7 +83,7 @@ def main():
     boot, mods2, ops, info, l2 = MA.cmd_build()
     img = stick(boot, mods2)
     D = MA.cfg_defs()
-    CS, WAVE, PM = D["CFG_STATE"], D["CFG_WAVE"], D["CFG_PM"]
+    CS, WAVE, PM, RNG = D["CFG_STATE"], D["CFG_WAVE"], D["CFG_PM"], D["TEMPO_RANGE"]
     ok = True
 
     def chk(label, good):
@@ -117,12 +119,16 @@ def main():
     try:
         c = cs()
         chk("boot 1: mods in, settings: no file (status %d), stick holds = live (wave %d pm %d)"
-            % (c[6], c[1], c[2]), c[0] == 0x4746434D and c[6] == 2 and c[1] == u32(WAVE) and c[2] == u8(PM))
+            % (c[6], c[1], c[2]), c[0] == 0x4746434D and c[6] == 2 and c[1] == u32(WAVE) and (c[2] & 0xFF) == u8(PM)
+            and c[2] >> 8 == u32(RNG) + 1)
+        rng0 = u32(RNG)
         E.step(M, "poke32 %#x 2" % WAVE)                           # WAVEFORM COLOR = 3-BAND
         E.step(M, "poke32 %#x %#x" % (PM & ~3, u32(PM & ~3) & ~(0xFF << 8 * (PM & 3))))   # PHASE METER = OFF
+        E.step(M, "poke32 %#x 3" % RNG)                            # TEMPO RANGE = WIDE
         time.sleep(1)
-        chk("changed live: wave %d, pm %d; nothing written yet (saves %d)" % (u32(WAVE), u8(PM), cs()[4]),
-            u32(WAVE) == 2 and u8(PM) == 0 and cs()[4] == 0)
+        chk("changed live: wave %d, pm %d, range %d (was %d); nothing written yet (saves %d)"
+            % (u32(WAVE), u8(PM), u32(RNG), rng0, cs()[4]), u32(WAVE) == 2 and u8(PM) == 0 and u32(RNG) == 3
+            and cs()[4] == 0)
         for s in ("key 0x13:0x04:300", 12, "rot 1", 3, "rot 1", 3, "key 0x11:0x01:300", 10,
                   "key 0x11:0x01:300", 15):
             E.step(M, s) if isinstance(s, str) else time.sleep(s)
@@ -136,7 +142,7 @@ def main():
     finally:
         quit_(p)
     b = read_file(img, "MODSCFG.BIN")
-    want = struct.pack("<5I", 0x4746434D, 1, 2, 0, 0x4746434D ^ 1 ^ 2 ^ 0 ^ 0x5A5A5A5A)
+    want = struct.pack("<6I", 0x4746434D, 1, 2, 0, 0x4746434D ^ 1 ^ 2 ^ 0 ^ 0x5A5A5A5A, 0x474E5203)
     chk("host: MODSCFG.BIN on the stick = %s" % (b.hex() if b else b), b == want)
     r = subprocess.run(["fsck_msdos", "-n", part(img)], capture_output=True, text=True)
     tail = (r.stdout + r.stderr).strip().splitlines()[-1:] if (r.stdout + r.stderr).strip() else []
@@ -146,8 +152,15 @@ def main():
     p = boot_deck()
     try:
         c = cs()
-        chk("boot 2: settings back from the stick (status %d loads %d): wave %d pm %d"
-            % (c[6], c[3], u32(WAVE), u8(PM)), c[6] == 1 and c[3] >= 1 and u32(WAVE) == 2 and u8(PM) == 0)
+        chk("boot 2: settings back from the stick (status %d loads %d): wave %d pm %d range %d"
+            % (c[6], c[3], u32(WAVE), u8(PM), u32(RNG)),
+            c[6] == 1 and c[3] >= 1 and u32(WAVE) == 2 and u8(PM) == 0 and u32(RNG) == 3)
+        for s in ("key 0x13:0x04:300", 12, "rot 1", 3, "rot 1", 3, "key 0x11:0x01:300", 10,
+                  "key 0x11:0x01:300", 15):
+            E.step(M, s) if isinstance(s, str) else time.sleep(s)
+        E.shot(M, os.path.join(OUT, "boot2_loaded.png"))
+        chk("boot 2: after a track load (len %d) the range is still WIDE (%d), no write (saves %d)"
+            % (u32(LD.TRACK_LEN), u32(RNG), cs()[4]), u32(LD.TRACK_LEN) and u32(RNG) == 3 and cs()[4] == 0)
         chk("deck running", "running" in E.cmd(M, "info status"))
     finally:
         quit_(p)

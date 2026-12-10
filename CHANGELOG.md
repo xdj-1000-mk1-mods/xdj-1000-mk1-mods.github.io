@@ -4,6 +4,25 @@ All versions are for the XDJ-1000 MK1 on firmware 1.13. The first enabler
 (0.1.x) keeps working with every later version's `MODS.BIN` + `MODS2.BIN`; 0.2.0
 adds a second enabler that can also load the mods over LINK.
 
+## 0.3.1 (2026-12-10)
+
+**New: BPM with two decimals.** The BPM display shows 120.19 instead of 120.2, on the
+main and the PERFORM screen, in the stock digits and colours. The value is the track's BPM
+at the current pitch, worked out the same way as the firmware's own one-decimal value.
+From 200 BPM up the stock display stays (it wouldn't fit in the frame).
+
+**New: the TEMPO range is remembered.** ±6 / ±10 / ±16 % / WIDE is saved on the stick
+with the other settings (UTILITY > SAVE TO USB, or automatically at the next track load)
+and set again when the stick is read; linked decks without their own settings take it
+over LINK. `MODSCFG.BIN` grows to 24 bytes; older versions still read it.
+
+- Tested on a real deck, and in qemu: PERFORM and main screen, MASTER and non-master cell
+  (two linked decks), pitch changes, the 200 BPM fallback; the TEMPO range saved, restored
+  after a reboot and kept after a track load.
+
+`MODSX.BIN` sha256 `e7cfb690…`, `MODS2.BIN` `450cc695…`, `MODS.BIN` `effc015d…`; the enabler
+and the restore are unchanged.
+
 ## 0.2.3 (2026-12-09)
 
 **Fixed: a deck showing another track's waveform after a long session.** On a deck

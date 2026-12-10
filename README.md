@@ -1,6 +1,6 @@
 # XDJ-1000 MK1 Mods
 
-**Version 0.2.3**: what changed is in [CHANGELOG.md](CHANGELOG.md).
+**Version 0.3.1**: what changed is in [CHANGELOG.md](CHANGELOG.md).
 
 Mods for the **Pioneer DJ XDJ-1000 (MK1), firmware 1.13**: colour and 3-band
 waveforms, a phase meter that follows the tempo master, beat-jump paging, an
@@ -27,7 +27,8 @@ This repo contains **no firmware**. You bring your own official
 | Mods over LINK | one mods stick is enough: a deck with the enabler takes the mods from its own stick or from the linked player's stick |
 | 3-BAND from rekordbox | uses the 3-band data rekordbox already writes (`ANLZ0000.2EX`); works with any normal export |
 | Phase meter | blue row = this deck, orange row = the tempo master (any player 1-6). Works for tracks loaded over LINK too. UTILITY > **PHASE METER** ON/OFF |
-| Settings on the stick | WAVEFORM COLOR and PHASE METER are remembered per stick (`MODSCFG.BIN`); UTILITY > **SAVE TO USB** saves them right away; linked decks without their own settings take them over LINK |
+| Settings on the stick | WAVEFORM COLOR, PHASE METER and the TEMPO range (±6/10/16 %/WIDE) are remembered per stick (`MODSCFG.BIN`); UTILITY > **SAVE TO USB** saves them right away; linked decks without their own settings take them over LINK |
+| BPM with 2 decimals | the BPM display shows 120.19 instead of 120.2 (from 200 BPM up: stock, 1 decimal) |
 | BEAT JUMP paging | swipe the BEAT JUMP pad row on PERFORM to change jump sizes |
 | Stems mixer *(optional)* | mute/solo vocals / drums / bass / other on prepared STEMS-4 tracks; needs a screenshot of your own PERFORM screen at build time ([docs/MODS.md](docs/MODS.md#stems)) |
 

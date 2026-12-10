@@ -15,7 +15,7 @@ has a `PIONEER` folder). Your music and the export stay untouched.
 | `MODSX.BIN` | 246 KB | enabler v2: all the mods in one file, read from this stick or over LINK |
 | `MODS.BIN` | 1.7 KB | first enabler: installs a second loader |
 | `MODS2.BIN` | 244 KB | first enabler: read by the second loader in the same insert: all the mods |
-| `MODSCFG.BIN` | 20 B | **written by the deck**: your WAVEFORM COLOR and PHASE METER settings |
+| `MODSCFG.BIN` | 20 or 24 B | **written by the deck**: your WAVEFORM COLOR, PHASE METER and TEMPO range settings |
 
 Don't rename them. Each deck takes the files its enabler understands and ignores the rest.
 
@@ -39,7 +39,7 @@ one, are applied when you insert it.
 - **Saved right away** with UTILITY > **SAVE TO USB** (the last row): push, turn to
   **SAVE**, push. The row then shows "-" again.
 - **Also saved automatically** on the next track load from the deck's own stick after you
-  changed WAVEFORM COLOR or PHASE METER. If nothing changed, it's never written. After 3
+  changed WAVEFORM COLOR, PHASE METER or the TEMPO range. If nothing changed, it's never written. After 3
   failed writes it stops trying until the next power-on.
 - **Over LINK:** a deck without saved settings of its own (no stick of its own, or a stick
   without `MODSCFG.BIN`) takes the linked player's saved settings the first time you open

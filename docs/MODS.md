@@ -41,6 +41,18 @@ UTILITY > **PHASE METER** ON/OFF (saved on the stick).
 Tested: 2 real decks, plus qemu with 3 software players and a master
 hand-over 3 → 4 → 2. Not tested: a DJM or rekordbox in the network.
 
+## BPM with 2 decimals
+The BPM display shows two decimals (120.19 instead of 120.2), on the main and the
+PERFORM screen, in the stock digits and colours (white, orange when MASTER). The value is
+the track's BPM at the current pitch, worked out the same way the firmware works out its
+one-decimal value. The number moves a few pixels left to make room for the second
+decimal. From 200 BPM up the stock display stays (a third big digit plus two decimals
+doesn't fit in the frame). Always on.
+
+## Tempo range is remembered
+The TEMPO range (±6 / ±10 / ±16 % / WIDE) is saved on the stick with the other settings
+and set again when the stick is read ([STICK.md](STICK.md#settings-file-modscfgbin)).
+
 ## BEAT JUMP paging
 On PERFORM, swipe the BEAT JUMP pad row sideways to change the jump sizes.
 Limits:

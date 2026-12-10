@@ -42,6 +42,7 @@ Run the tests from `src/`, with the repo's Python (`../.venv/bin/python`).
 | `mk1/link_cfg_emu.py utility ownload linkonly own` | Saved settings over LINK: a deck without its own settings takes the linked stick's when UTILITY opens or at its first track load; a deck with its own keeps them |
 | `mk1/save_button_emu.py` | SAVE TO USB writes the settings file from UTILITY (writable stick image, checked from the Mac) |
 | `mk1/settings_emu.py` | Writable stick: `MODSCFG.BIN` is written once after a change. Checks the bytes from the Mac, `fsck_msdos` stays clean, and the settings return after a reboot |
+| `mk1/bpm_mk1.py emu` | BPM cell: installs the module on a paused PERFORM state, then holds pitch bits so the firmware repaints the cell; checks the values drawn with 2 decimals (incl. below 100) and the stock display from 200 BPM up. Shots in `src/work/bpm/shots` |
 | `mk1/loader_mk1.py emu ok\|refuse\|badcrc\|nofile` | loader1 against good, refused (track loaded), corrupt and missing files |
 | `mk1/stems_mk1.py emu` | stems mixer output against reference mixes |
 

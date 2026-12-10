@@ -26,7 +26,7 @@
   main risk. The enabler leaves the updater block (flash block 0) untouched.
 - **A mod bug while playing:** a frozen screen or a crash, and the deck needs a power
   cycle. Test at home before a gig.
-- **Settings write:** the deck writes 20 bytes to your stick when a setting has changed.
+- **Settings write:** the deck writes 20 or 24 bytes to your stick when a setting has changed.
   Pulling the stick during that moment can damage that file, or in the worst case the
   stick's file system, as with any device that writes. Keep a copy of your rekordbox
   export.

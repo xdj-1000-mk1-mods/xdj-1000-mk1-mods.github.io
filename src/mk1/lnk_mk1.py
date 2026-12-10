@@ -35,7 +35,7 @@ def build(settings=None):
              TRACK_LEN=H(M["track_len_word"]["addr"]),
              STAGE=H(M["ext2_module"]["buf"]), STAGE_END=H(M["ext2_module"]["buf_end"]))  # ext2's .2EX buffer
     if settings:                                   # stick settings from the linked stick (mods_all.cfg_defs)
-        d.update({k: settings[k] for k in ("CFG_STATE", "CFG_WAVE", "CFG_PM")},
+        d.update({k: settings[k] for k in ("CFG_STATE", "CFG_WAVE", "CFG_PM", "TEMPO_RANGE")},
                  DRV_TAB=H(LDRV["drive_table"]))
     if os.environ.get("LNK_LOG"):                 # test builds only: ring of the last 16 opens (lnk_log)
         d.update(LNK_LOG=1, PLAY_POS=H(M["play_position"]["addr"]))

@@ -266,7 +266,7 @@ static void cfg_from_link(u16 drive, u32 desc)
         return;                                 /* this deck has its own settings */
     static const char fn[] = "/MODSCFG.BIN";
     u16 w[16];
-    u32 b[5] = { 0 };
+    u32 b[6] = { 0 };                           /* 20 B, or 24 B with the tempo range (ldr.c) */
     w[0] = drive; w[1] = ':';
     for (u32 i = 0; i < sizeof(fn); i++) w[2 + i] = (u8)fn[i];
     lnk_cfg[0]++;
@@ -275,7 +275,7 @@ static void cfg_from_link(u16 drive, u32 desc)
     if (!fp) { lnk_cfg[2] = C_NOFILE; return; }
     u32 n = rd(b, sizeof b, fp, desc);
     ((close_fn)FCLOSE_C)(fp, desc);
-    if (n != sizeof b || b[0] != CFG_MAGIC || b[1] != 1u || b[2] > 2u || b[3] > 1u
+    if ((n != 20u && n != 24u) || b[0] != CFG_MAGIC || b[1] != 1u || b[2] > 2u || b[3] > 1u
         || b[4] != (b[0] ^ b[1] ^ b[2] ^ b[3] ^ 0x5A5A5A5Au)) {
         lnk_cfg[2] = n ? C_BAD : C_NOFILE;      /* a missing file may only read empty here */
         return;
@@ -289,6 +289,12 @@ static void cfg_from_link(u16 drive, u32 desc)
     }
     CS->wave = b[2];                            /* what the deck holds now: no needless own-stick write */
     CS->pm = b[3];
+#ifdef TEMPO_RANGE
+    if (n == 24u && (b[5] & 0xFFFFFF00u) == 0x474E5200u && (b[5] & 0xFFu) <= 3u)
+        R32(TEMPO_RANGE) = b[5] & 0xFFu;
+    if (R32(TEMPO_RANGE) <= 3u)                 /* what the deck holds now, as above */
+        CS->pm |= (R32(TEMPO_RANGE) + 1u) << 8;
+#endif
     CS->loads++;
     CS->status = C_LINKED;
     lnk_cfg[1] = 1;

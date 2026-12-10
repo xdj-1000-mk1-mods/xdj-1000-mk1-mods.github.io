@@ -184,7 +184,11 @@ static int load(int drive)
 
 #ifdef CFG_NAME
 /* Stick settings (loader2 only): <stick>/MODSCFG.BIN, 20 B LE {'MCFG', 1, wave,
- * pm, check = magic ^ ver ^ wave ^ pm ^ 0x5A5A5A5A}. On every mount after the
+ * pm, check = magic ^ ver ^ wave ^ pm ^ 0x5A5A5A5A}, since 0.2.4 optionally
+ * followed by one word 'RNG'<<8 | tempo range (0 6%, 1 10%, 2 16%, 3 WIDE; models
+ * tempo_range_word). Older readers read only the 20 B and still accept the file.
+ * CFG_STATE pm word: bits 0-7 phase meter, bits 8-15 range + 1 (0 = not known).
+ * On every mount after the
  * mods are in: apply it (UTILITY WAVEFORM COLOR word, PHASE METER byte) and
  * note what the stick holds in CFG_STATE; the ext2 module writes the file
  * back on a track load after a change (ext2.c cfg_save). */
@@ -195,7 +199,7 @@ enum { C_NONE, C_LOADED, C_NOFILE, C_BAD, C_SAVED, C_WFAIL };
 static void cfg_apply(int drive)
 {
     char path[48];
-    u32 b[5] = { 0 }, fp, got = 0;
+    u32 b[6] = { 0 }, fp, got = 0;
     if (CS->magic != 0x4746434Du) {                   /* 'MCFG' */
         for (u32 i = 0; i < sizeof(struct cfg_state) / 4u; i++)
             ((volatile u32 *)CFG_STATE)[i] = 0;
@@ -204,13 +208,17 @@ static void cfg_apply(int drive)
     CS->drive = (u32)drive;
     CS->wave = R32(CFG_WAVE);                         /* default: what is live (no file = no write) */
     CS->pm = *(volatile u8 *)CFG_PM;
+#ifdef TEMPO_RANGE
+    if (R32(TEMPO_RANGE) <= 3u)
+        CS->pm |= (R32(TEMPO_RANGE) + 1u) << 8;
+#endif
     if (((pb_fn)PB_STOCK)(drive, CFG_NAME, path) != 0 || !(fp = ((open_fn)OPEN_R)(path))) {
         CS->status = C_NOFILE;
         return;
     }
     got = ((read_fn)READ_DB)(b, 1, sizeof b, fp);
     ((close_fn)CLOSE_DB)(fp);
-    if (got != sizeof b || b[0] != 0x4746434Du || b[1] != 1u || b[2] > 2u || b[3] > 1u
+    if ((got != 20u && got != 24u) || b[0] != 0x4746434Du || b[1] != 1u || b[2] > 2u || b[3] > 1u
         || b[4] != (b[0] ^ b[1] ^ b[2] ^ b[3] ^ 0x5A5A5A5Au)) {
         CS->status = C_BAD;
         return;
@@ -218,7 +226,13 @@ static void cfg_apply(int drive)
     R32(CFG_WAVE) = b[2];
     *(volatile u8 *)CFG_PM = (u8)b[3];
     CS->wave = b[2];
-    CS->pm = b[3];
+    CS->pm = (CS->pm & 0xFF00u) | b[3];
+#ifdef TEMPO_RANGE
+    if (got == 24u && (b[5] & 0xFFFFFF00u) == 0x474E5200u && (b[5] & 0xFFu) <= 3u) {
+        R32(TEMPO_RANGE) = b[5] & 0xFFu;
+        CS->pm = (CS->pm & 0xFFu) | ((b[5] & 0xFFu) + 1u) << 8;
+    }
+#endif
     CS->loads++;
     CS->status = C_LOADED;
 }

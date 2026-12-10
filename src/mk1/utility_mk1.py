@@ -51,7 +51,8 @@ def build():
         d.update(SAVE_ROW=1, CFG_STATE=int(SS["state"], 16), CFG_WAVE=int(RGB["mode_addr"], 16),
                  CFG_PM=psyms["pm_mode"], FOPEN_W=int(FA["fopen_w"], 16), FWRITE_C=int(FA["fwrite_c"], 16),
                  FCLOSE_C=int(FA["fclose_c"], 16), FREAD_C=int(FA["fread_c"], 16),
-                 DRV_TAB=int(MODEL["link_drive"]["drive_table"], 16))
+                 DRV_TAB=int(MODEL["link_drive"]["drive_table"], 16),
+                 TEMPO_RANGE=int(MODEL["tempo_range_word"]["addr"], 16))
         assert int(SS["wave_word"], 16) == d["CFG_WAVE"]
     src = os.path.join(HERE, "utility")
     img, syms = shbuild.build(OUT, "ut", [os.path.join(src, "utentry.S"), os.path.join(src, "ut_mk1.c")],

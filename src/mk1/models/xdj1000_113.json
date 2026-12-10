@@ -757,9 +757,10 @@
       "addr": "0x098e0000",
       "end_max": "0x098e0800",
       "img": "0x098e0800",
-      "img_end_max": "0x09900000",
+      "img_end_max": "0x098fc000",
       "evidence": "deck-surveyed free range (ram_home_candidate.hardware), after ksui_module (end 0x098e0000), before RGB SLOT7 (0x09900000)",
-      "unverified": false
+      "unverified": false,
+      "img_end_note": "lowered 2026-12-09 from 0x09900000 for bpm_module (stemsui_img.bin 101824 B ends 0x098f95c0)"
     },
     "ksui_module": {
       "addr": "0x098d0000",
@@ -864,6 +865,71 @@
       "stage_end": "0x09a80000",
       "evidence": "gap after ext2_module; stage = ram_free_2 (free again after install, then the ext2 buffer)",
       "unverified": true
+    },
+    "tempo_range_word": {
+      "addr": "0x0e0c3fd8",
+      "size": 4,
+      "values": {
+        "6": 0,
+        "10": 1,
+        "16": 2,
+        "wide": 3
+      },
+      "handler": "0x08cf07ec (TEMPO RANGE button: edge on bit 0x08 of byte +33 of 0x0e0c407c vs 0x0e0c40a8, then word = (word+1) % 4)",
+      "readers": "pitch engine 0x08cf0eb4 (table 0xa80b7c78 indexed by it, every pass); copies follow it: 0x0e0c4074 (same enum), 0x0eae6c00 / 0x0eae6d94 (enum+1)",
+      "panel_key": "emulator panel byte 0x15 bit 0x08 (key 0x15:0x08), injector event 0x14 TempoRange",
+      "evidence": "qemu 2026-12-09 state 'perform' (mk1/tempo_range_emu.py): 4 presses of panel 0x15/0x08 cycle the red badge 10->16->WIDE->6->10 and RAM 0x0e0c3fd8 1->2->3->0->1 (dump diff, work/tempo/ram*.bin); poking only 0x0e0c3fd8 to 3 / 0 / 2 moves the badge (WIDE / 6 / 16) and all copies within 2 s; handler + engine disassembly (shdis on MAIN_mk1_113.img)",
+      "unverified": true,
+      "note": "hardware not checked yet"
+    },
+    "bpm_module": {
+      "addr": "0x098fc000",
+      "end_max": "0x09900000",
+      "evidence": "tail of the stemsui image area (stemsui_img.bin 101824 B ends 0x098f95c0) inside ram_home_candidate (free on hardware, deck survey 2026-11-01)",
+      "unverified": false
+    },
+    "bpm_display": {
+      "track_x100": "0x0c724690",
+      "pitch": "0x0e0c404c",
+      "shown_x10": "0x0eae6c20",
+      "cell_bg": [
+        "0x08345f90",
+        "0x0834a870"
+      ],
+      "cell_wh": "0x00580035",
+      "big0": "0x083bd880",
+      "big_step": "0x540",
+      "big_w": 24,
+      "big_h": 28,
+      "small0": "0x083c4180",
+      "small_step": "0x280",
+      "small_w": 16,
+      "small_h": 20,
+      "slots": {
+        "hundreds": [
+          5,
+          6
+        ],
+        "tens": [
+          23,
+          6
+        ],
+        "ones": [
+          41,
+          6
+        ],
+        "dot": [
+          59,
+          28
+        ],
+        "decimal": [
+          65,
+          14
+        ]
+      },
+      "evidence": "pitch engine 0x08cf10de..0x08cf10fe: x10 (u16 0x0e0c4060) = fn 0x08cf4888(u16 track_x100, s16 pitch) = (track_x100*(10000+pitch)+50000)/100000 (pitch in 0.01 %); shown_x10 = +60 of 0x0eae6be4, read by the cell painter 0x08d5ff00 (Z2 writer 0x08dc3052, bpm_watch_emu.py; hold test changes the cell); RAM perform: 12019, 0 -> 1202. Sprites (RGB565, colour key 0xF81F): per digit white then orange, big 24x28 step 0x540, small 16x20 step 0x280 (rendered from MAIN_mk1_113.img; CDJ_2DG_LOG perform 120.2 orange: 0x083be840 0x083bf2c0 0x083bddc0 0x083b60d0 0x083c4e00). Each blit is its own flush request (37 words: SET 0x4C src, SET 0x58 pitch, BLIT; bpm_list_emu.py). Cell blit size word w<<16|h = 0x00580035 (bpm_list_emu.py; image records hold h<<16|w). Cell backgrounds 88x53 from the runtime image records (0x0810404c BPM label, 0x081040a4 MASTER). Slots = blit top-left minus the cell background's, MASTER variant at (699,403).",
+      "unverified": true,
+      "note": "slots measured on the MASTER cell in PERFORM only; the BPM-label variant and the main screen are checked by bpm_emu"
     }
   }
 }
