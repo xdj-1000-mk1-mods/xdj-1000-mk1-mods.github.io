@@ -198,10 +198,12 @@ def plan2(mode="rgb", stems=True):
         uimg, us = SU.build()
         pm_base = PM.BASE
         S.add(SU.install_steps(us, pm_base, bs["bj_entry"]), {SU.FLUSH: pm_base, SU.TOUCH: bs["bj_entry"]})
-    import bpm_mk1 as BP                                       # BPM with two decimals: last on the flush chain
-    _, bps = BP.build()
-    head = us["stemsui_flush"] if us else PM.BASE
-    S.add(BP.install_steps(bps, head), {BP.FLUSH: head})
+    bps = None
+    if os.environ.get("XDJMOD_BPM", "2") != "1":               # BPM with two decimals: last on the flush chain
+        import bpm_mk1 as BP                                   #  (XDJMOD_BPM=1: left out, stock 1-decimal cell)
+        _, bps = BP.build()
+        head = us["stemsui_flush"] if us else PM.BASE
+        S.add(BP.install_steps(bps, head), {BP.FLUSH: head})
     blocks += S.blocks
     stores += [(a, st, nw, 0) for a, st, nw in S.stores]
     # one STORE per word: first stock -> last value (chains are preset in the module blocks)
@@ -341,10 +343,14 @@ def emu(kernel=None, junk=True, link=False):
         time.sleep(3)
         chk("deck running", "running" in E.cmd(model, "info status"))
         bp = info["bpm"]
-        bd = u32(bp["bpm_draws"])
-        tx = struct.unpack("<H", E.peek(model, int(M["bpm_display"]["track_x100"], 16), 2))[0]
-        chk("BPM cell with 2 decimals (draws %d, last %d, track %d)" % (bd, u32(bp["bpm_last"]), tx),
-            bd > 0 and u32(bp["bpm_last"]) == tx)
+        if bp:
+            bd = u32(bp["bpm_draws"])
+            tx = struct.unpack("<H", E.peek(model, int(M["bpm_display"]["track_x100"], 16), 2))[0]
+            chk("BPM cell with 2 decimals (draws %d, last %d, track %d)" % (bd, u32(bp["bpm_last"]), tx),
+                bd > 0 and u32(bp["bpm_last"]) == tx)
+        else:
+            chk("BPM cell stock (1 decimal build): flush slot not on the bpm module",
+                u32(int(M["flush_hook"]["slot"], 16)) != int(M["bpm_module"]["addr"], 16))
         if link:
             pmb = os.path.join(ROOT, "work", "pm", "build")
             assert open(os.path.join(pmb, "pm.bin"), "rb").read() == open(

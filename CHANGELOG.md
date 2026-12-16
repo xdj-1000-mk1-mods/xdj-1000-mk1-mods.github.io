@@ -4,6 +4,25 @@ All versions are for the XDJ-1000 MK1 on firmware 1.13. The first enabler
 (0.1.x) keeps working with every later version's `MODS.BIN` + `MODS2.BIN`; 0.2.0
 adds a second enabler that can also load the mods over LINK.
 
+## 0.3.2 (2026-12-16)
+
+**Fixed: the 2-decimal BPM moved in jerks while the TEMPO fader moved.** The display checked its
+value against the screen's own copy of the BPM, which lags behind the fader; while the fader
+moved it kept falling back to x.x0 between the real values (120.47, 120.50, 120.63, 120.70 …).
+It now checks against the value the pitch engine works out from the same inputs at the same moment,
+so the hundredths follow the fader.
+
+**New: pick a version on the page.** A menu above the drop area builds the latest version, the
+latest with the stock 1-decimal BPM display, or 0.2.3. `./xdjmod stick --bpm 1` builds the
+1-decimal variant on the command line.
+
+- Tested in qemu: the BPM cell at several track BPMs and pitches, a TEMPO fader sweep slow and
+  fast (0.3.1 fell back to x.x0 on 10 of 19 redraws in the fast sweep, 0.3.2 on none), and all
+  mods together for both builds. Not yet tested on a real deck.
+
+`MODSX.BIN` sha256 b67e4adb…, `MODS2.BIN` 66ffff9b…, `MODS.BIN` effc015d… (unchanged); 1 decimal:
+`MODSX.BIN` ca7c4f4b…, `MODS2.BIN` 6eb13664…. The enabler and the restore are unchanged.
+
 ## 0.3.1 (2026-12-10)
 
 **New: BPM with two decimals.** The BPM display shows 120.19 instead of 120.2, on the

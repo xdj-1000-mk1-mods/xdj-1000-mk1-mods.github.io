@@ -1,0 +1,8 @@
+[
+  {"id": "0.3.2", "stick": "stick.json",
+   "label": "0.3.2 · BPM with 2 decimals (latest)"},
+  {"id": "0.3.2-bpm1", "stick": "versions/0.3.2-bpm1.json",
+   "label": "0.3.2 · BPM with 1 decimal (stock display)"},
+  {"id": "0.2.3", "stick": "versions/0.2.3.json",
+   "label": "0.2.3 · before the BPM and TEMPO-range mods"}
+]

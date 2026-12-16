@@ -892,6 +892,8 @@
       "track_x100": "0x0c724690",
       "pitch": "0x0e0c404c",
       "shown_x10": "0x0eae6c20",
+      "engine_x10": "0x0e0c4060",
+      "engine_x10_evidence": "pitch engine 0x08cf10de..0x08cf10fe (objdump of MAIN_mk1_113.img, 2026-12-16): r13=0x0c724690 (track_x100), r6=0x0e0c404c (pitch), jsr 0x08cf4888, mov.w r0,@0x0e0c4060 in the bf.s delay slot (always stored): computed in the same tick from the same inputs bpm.c reads. shown_x10 (painter copy, Z2 writer 0x08dc3052) lags it while the pitch moves.",
       "cell_bg": [
         "0x08345f90",
         "0x0834a870"

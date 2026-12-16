@@ -8,9 +8,15 @@
  * then hundreds / tens / ones (big 24x28), the dot (8x6) and the decimal
  * (small 16x20), each a 37-word 2DG list {.. SET 0x4C src, SET 0x58 pitch,
  * .. BLIT}. The display-flush hook sees each list before it runs:
- *   background      -> arm: compute x100 (if it disagrees with the shown x10
- *                      by more than 1, inputs are mid-update: use shown*10);
- *                      stock at 200.00 and above
+ *   background      -> arm: compute x100 and check it against the engine's
+ *                      own x10 (0x0e0c4060, same inputs, same tick). Off by
+ *                      more than 1 with a new track BPM: inputs mid-update
+ *                      (track load), use engine*10. With the same track BPM
+ *                      the pitch moved since the engine's tick: ours is the
+ *                      newer value, keep it. Stock at 200.00 and above.
+ *                      (0.3.1 checked against shown_x10, the painter's copy,
+ *                      which lags while the fader moves: the cell kept falling
+ *                      back to x.x0 between real values, so it moved in jerks.)
  *   hundreds        -> '1' moved 6 px left, or NOP (below 100)
  *   tens / ones     -> our digit, moved 8 px left
  *   dot             -> moved 9 px left
@@ -41,7 +47,7 @@ volatile u32 bpm_on = 1;                            /* 0 = stock cell (a later s
 u32 bpm_arms, bpm_draws, bpm_skips, bpm_last;       /* test probes: armed cells, rewritten cells, stock, last x100 */
 u32 bpm_hist[8], bpm_calls, bpm_cell;               /* test probes: last 8 x100 drawn (ring), flush calls, cell backgrounds */
 u32 bpm_why[3], bpm_in[3];                          /* test probes: skips by reason (inputs, range, mismatch), last inputs */
-static u32 armed, ax, ay, x100, col, flip;
+static u32 armed, ax, ay, x100, col, flip, lastb;
 static u16 decbuf[2][20 * BUF_W] __attribute__((aligned(32)));
 
 static int slot(u32 dx, u32 dy)
@@ -59,12 +65,13 @@ static void arm(u32 x, u32 y)
     armed = 0;
     if (!bpm_on) return;
     u32 b = R16(TRACK_X100);
-    int p = (s16)R16(PITCH), shown = (int)R32(SHOWN_X10);
-    bpm_in[0] = b; bpm_in[1] = (u32)p; bpm_in[2] = (u32)shown;
-    if (!b || b == 0xFFFFu || p < -10000 || p > 10000 || shown <= 0) { bpm_skips++; bpm_why[0]++; return; }
+    int p = (s16)R16(PITCH), eng = (int)R16(ENGINE_X10);
+    bpm_in[0] = b; bpm_in[1] = (u32)p; bpm_in[2] = (u32)eng;
+    if (!b || b == 0xFFFFu || p < -10000 || p > 10000 || eng <= 0) { bpm_skips++; bpm_why[0]++; return; }
     u32 v = (b * (u32)(10000 + p) + 5000u) / 10000u;
-    int d = (int)((v + 5u) / 10u) - shown;
-    if (d > 1 || d < -1) { v = (u32)shown * 10u; bpm_why[2]++; }   /* inputs mid-update: the shown value, our layout */
+    int d = (int)((v + 5u) / 10u) - eng;
+    if ((d > 1 || d < -1) && b != lastb) { v = (u32)eng * 10u; bpm_why[2]++; }   /* track load: the engine's value, our layout */
+    lastb = b;
     if (v >= 20000u || v < 1000u) { bpm_skips++; bpm_why[1]++; return; }
     x100 = v;
     ax = x;

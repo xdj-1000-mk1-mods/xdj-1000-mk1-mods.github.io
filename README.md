@@ -28,7 +28,7 @@ This repo contains **no firmware**. You bring your own official
 | 3-BAND from rekordbox | uses the 3-band data rekordbox already writes (`ANLZ0000.2EX`); works with any normal export |
 | Phase meter | blue row = this deck, orange row = the tempo master (any player 1-6). Works for tracks loaded over LINK too. UTILITY > **PHASE METER** ON/OFF |
 | Settings on the stick | WAVEFORM COLOR, PHASE METER and the TEMPO range (±6/10/16 %/WIDE) are remembered per stick (`MODSCFG.BIN`); UTILITY > **SAVE TO USB** saves them right away; linked decks without their own settings take them over LINK |
-| BPM with 2 decimals | the BPM display shows 120.19 instead of 120.2 (from 200 BPM up: stock, 1 decimal) |
+| BPM with 2 decimals | the BPM display shows 120.19 instead of 120.2 (from 200 BPM up: stock, 1 decimal); optional: pick the "1 decimal" build on the page |
 | BEAT JUMP paging | swipe the BEAT JUMP pad row on PERFORM to change jump sizes |
 | Stems mixer *(optional)* | mute/solo vocals / drums / bass / other on prepared STEMS-4 tracks; needs a screenshot of your own PERFORM screen at build time ([docs/MODS.md](docs/MODS.md#stems)) |
 
@@ -45,6 +45,11 @@ uploads nothing, and only offers files that match the tested builds byte for byt
    (rename it to `XDJ1000.UPD` on its stick).
 2. `MODSX.BIN`, `MODS.BIN`, `MODS2.BIN`: copy all three to the root of your rekordbox stick, power-cycle
    the deck and insert the stick before loading a track ([docs/STICK.md](docs/STICK.md)).
+
+The **Mods version** menu above the drop area picks which version's stick files are built: the latest,
+the latest with the stock 1-decimal BPM display, or an older release (a link can preselect one with
+`?v=0.2.3`). The enabler and the restore are the same for all of them, so switching only means copying
+the three `.BIN` files again.
 
 Already on the 0.1.x enabler? It keeps working with the new stick files, including colour
 over LINK. Reflash only if you want decks to take the mods from another deck's stick.

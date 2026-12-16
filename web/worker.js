@@ -1,4 +1,4 @@
-// Runs the builds off the page's main thread. In: {file: ArrayBuffer}.
+// Runs the builds off the page's main thread. In: {file: ArrayBuffer, stick: path in web/versions.json}.
 // Out: {log}, {progress}, {error}, {done: {enabler, restore, mods, mods2, modsx}}.
 // Every file is only handed out if its SHA-256 equals the tested build.
 import { buildEnabler, buildRestore, decodeMain, sha256 } from "./core.js";
@@ -35,7 +35,10 @@ bjlabels.build(bjlabels.Labels(open("/x/main.img", "rb").read()))
 self.onmessage = async (ev) => {
   try {
     const P = await (await fetch(here("./patch.json"))).json();
-    const S = await (await fetch(here("./stick.json"))).json();
+    const V = await (await fetch(here("./versions.json"))).json();
+    const v = V.find((x) => x.stick === ev.data.stick) || V[0];   // only files listed in versions.json
+    say("version " + v.id);
+    const S = await (await fetch(here("./" + v.stick))).json();
     const raw = new Uint8Array(ev.data.file);
     say("checking the file ...");
     if ((await sha256(raw)) !== P.upd_sha256) {
@@ -61,7 +64,7 @@ self.onmessage = async (ev) => {
     if ((await sha256(mods)) !== S.mods_sha256 || (await sha256(mods2)) !== S.mods2_sha256
         || (await sha256(modsx)) !== S.modsx_sha256)
       throw new Error("stick files are not the tested build");
-    self.postMessage({ done: { enabler, restore, mods, mods2, modsx } },
+    self.postMessage({ done: { enabler, restore, mods, mods2, modsx, version: v.id } },
                      [enabler.buffer, restore.buffer, mods.buffer, mods2.buffer, modsx.buffer]);
   } catch (e) {
     self.postMessage({ error: "Build stopped: " + e.message + ". Nothing to download; please open an issue." });

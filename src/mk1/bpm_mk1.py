@@ -29,7 +29,7 @@ OUT = os.path.join(ROOT, "work", "bpm", "build")
 
 
 def build():
-    d = dict(TRACK_X100=H(B["track_x100"]), PITCH=H(B["pitch"]), SHOWN_X10=H(B["shown_x10"]),
+    d = dict(TRACK_X100=H(B["track_x100"]), PITCH=H(B["pitch"]), ENGINE_X10=H(B["engine_x10"]),
              CELL_BG0=H(B["cell_bg"][0]), CELL_BG1=H(B["cell_bg"][1]), CELL_WH=H(B["cell_wh"]),
              BIG0=H(B["big0"]), BIG_STEP=H(B["big_step"]), SMALL0=H(B["small0"]), SMALL_STEP=H(B["small_step"]))
     sl = B["slots"]
@@ -102,10 +102,13 @@ def emu():
         shot("idle")
         sx = H(B["shown_x10"])
         d0 = probes()[1]
+        w0 = struct.unpack("<3I", E.peek(model, s["bpm_why"], 12))[2]
         th = threading.Thread(target=E.step, args=(model, "hold %#x 0x10 5000" % (sx + 1)))
         th.start(); time.sleep(3); shot("held_shown"); th.join()
-        c = [u32(s[k]) for k in ("bpm_calls", "bpm_cell", "bpm_skips")]
-        ok &= chk("shown x10 held (stock repaint): calls %d, cell %d, skips %d" % tuple(c), c[1] > 0 and c[2] > 0)
+        c = [u32(s[k]) for k in ("bpm_calls", "bpm_cell", "bpm_draws")]
+        why = struct.unpack("<3I", E.peek(model, s["bpm_why"], 12))
+        ok &= chk("shown x10 held (painter copy ignored, 0.3.2): calls %d, cell %d, draws %d -> %d, mismatches %d"
+                  % (c[0], c[1], d0, c[2], why[2] - w0), c[1] > 0 and c[2] > d0 and why[2] == w0)
         cases = [(px, m, t0, struct.unpack("<h", struct.pack("<H", (p0 & 0xFFFF) | m))[0]) for m in (0x0100, 0x1000, 0xE000, 0x2000)]
         for addr, mask, tb, pp in cases:
             v = (tb * (10000 + pp) + 5000) // 10000

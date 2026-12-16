@@ -33,8 +33,10 @@ KNOWN = {
     "XDJ1000_version_tag_loaderx_v1.17.UPD": "f61d2f5c42005b54e2d2d212928191e934b83645c948d8098ba1a72e30c7d604",
     "XDJ1000_restore_1.18.UPD": "e4bfce7c22f123c589babdff8e841fdabf728de62fa203b9eb4582a22f7b6489",
     ("MODS.BIN", "rgb", False): "effc015d694bbe715f0490015385d8c98a6f5330f4b8b368a6efe4f695d87b4d",
-    ("MODS2.BIN", "rgb", False): "450cc695b264e36e25aa274b79fb6698c91e43865b0c83f1bc5891ea43393dbc",
-    ("MODSX.BIN", "rgb", False): "e7cfb6900905f3e1f979f8b3a90a4aedf6984c6935cbea977d96b63557786230",
+    ("MODS2.BIN", "rgb", False): "66ffff9b15b202d4c8f5d805da8c0dda1232f553a9ba7528d04e951f9159704a",
+    ("MODSX.BIN", "rgb", False): "b67e4adb933d284094b3a1c6c0b67d22531013a93c2251fdc285e22897a371af",
+    ("MODS2.BIN", "rgb", False, "bpm1"): "6eb136645a81ec89ba9c0c52032376d1c80e6f18a03d273598b6a4ec03052f81",
+    ("MODSX.BIN", "rgb", False, "bpm1"): "ca7c4f4bb2a4a49901935f7b9b4d026f24113783b5258ecbec29eabe2a3500f2",
 }
 
 
@@ -163,14 +165,14 @@ def cmd_stick(a):
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy(a.stems_screenshot, dst)
     snap = os.path.join(WORK, "snapshot")
-    env = dict(XDJMOD_UPD=upd, XDJMOD_SNAP=snap, XDJMOD_STEMS="1" if stems else "0")
+    env = dict(XDJMOD_UPD=upd, XDJMOD_SNAP=snap, XDJMOD_STEMS="1" if stems else "0", XDJMOD_BPM=a.bpm)
     print("building the colour waveform modules ...", flush=True)
     run(["mk1/rgb_mk1.py", "build"], env)
     shutil.rmtree(snap, ignore_errors=True)
     print("building UTILITY rows + phase meter ...", flush=True)
     run(["mk1/make_snapshot.py", snap], env)
-    print("building the stick files (stems %s, default waveform %s) ..." % ("ON" if stems else "off", a.waveform),
-          flush=True)
+    print("building the stick files (stems %s, default waveform %s, BPM %s decimals) ..."
+          % ("ON" if stems else "off", a.waveform, a.bpm), flush=True)
     run(["mk1/mods_all.py", "build", "--mode", a.waveform], env)
     run(["mk1/mods_all.py", "buildx", "--mode", a.waveform], env)
     out = os.path.abspath(a.out)
@@ -178,7 +180,8 @@ def cmd_stick(a):
     ok = True
     for n in ("MODSX.BIN", "MODS.BIN", "MODS2.BIN"):
         shutil.copy(os.path.join(WORK, "mods_all", n), out)
-        ok &= report(os.path.join(out, n), (n, "rgb" if n == "MODS.BIN" else a.waveform, stems))
+        key = (n, "rgb" if n == "MODS.BIN" else a.waveform, stems)
+        ok &= report(os.path.join(out, n), key if a.bpm == "2" or n == "MODS.BIN" else key + ("bpm1",))
     print("written to %s\nnext: ./xdjmod write --to /Volumes/<STICK>   (docs/STICK.md)" % out)
     if stems:
         print("note: builds with stems have no tested reference in this version")
@@ -241,6 +244,8 @@ def main():
                    help="WAVEFORM COLOR until the stick has saved settings (default rgb)")
     p.add_argument("--stems-screenshot", metavar="PNG",
                    help="800x480 screenshot of YOUR deck's stock PERFORM screen: adds the stems mixer + STEMS pads")
+    p.add_argument("--bpm", choices=("2", "1"), default="2",
+                   help="decimals in the BPM display: 2 (default) or 1 (stock display)")
     p.set_defaults(f=cmd_stick)
     p = sp.add_parser("write", help="copy the stick files to a rekordbox stick")
     p.add_argument("--to", required=True, help="the stick's mount point, e.g. /Volumes/MYSTICK")
